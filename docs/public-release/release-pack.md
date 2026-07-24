@@ -1,4 +1,4 @@
-# Release Pack: v1.0.0-rc.1
+# Release Pack: v1.0.0-rc.2
 
 ## Verdict
 
@@ -31,7 +31,7 @@ GitHub Actions may create only a draft Release. Gitee receives the exact bytes d
 
 ## Draft GitHub RC note
 
-### 阿噗噜派！ v1.0.0-rc.1
+### 阿噗噜派！ v1.0.0-rc.2
 
 This is the first public test candidate for the Windows desktop app and the three Codex v2 custom pets.
 
@@ -57,7 +57,7 @@ Please report the Windows version, display scale, reproduction steps, relevant l
 | --- | --- | --- | --- | --- |
 | Create public repository | GitHub | first reviewed `main` commit | exposes all tracked files | no |
 | Mirror repository | Gitee | same `main` commit | second public copy | no |
-| Create draft RC | GitHub | tag `v1.0.0-rc.1` and workflow artifacts | CI/public metadata | no |
+| Create draft RC | GitHub | tag `v1.0.0-rc.2` and workflow artifacts | CI/public metadata | no |
 | Publish RC | GitHub | verified draft attachments | unsigned executable becomes public | no |
 | Publish matching RC | Gitee | byte-identical GitHub attachments | second download surface | no |
 

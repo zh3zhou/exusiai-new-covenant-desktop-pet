@@ -12,6 +12,8 @@
 - artifact_evidence: `pnpm.cmd build:windows:public` exited `0` and staged seven hashed attachments. Current installer SHA-256 is `c8d13069d46d2773be213911bf875028c3834b15624361736b26d95d5f7c73db`; Desktop/CLI pet ZIP is `5ed6c6f6a34974ef072e855257d11dbeaa1f4c3fce920a46b844f82355b189a7`; Web pet ZIP is `77458402f84143af8818c2d32f7f0d3f8e498a03b1a7d7fe60e2b43c773c3b7a`.
 - release_state: Local artifacts and automated gates are refreshed. Publication remains blocked by SmartScreen/transparent-pixel human observation, Codex state and Web upload smoke, first reviewed Git commit, invalid GitHub authentication, absent Gitee authentication, and the byte-identical dual-site download check. The user authorized repository and draft-RC creation, but no remote action is possible until authentication is restored.
 
+- release_state: GitHub repository `zh3zhou/exusiai-new-covenant-desktop-pet` now exists and `main` was pushed at `9eacae8`. The first Windows CI run exposed CRLF-sensitive startup-contract regexes rather than a product failure. The tests now normalize newlines; the full local `pnpm.cmd verify` gate passes again with 12 script tests, 89 TypeScript tests, 49 Rust tests, privacy/public/protocol checks, and a production renderer build. The corrected candidate advances to `v1.0.0-rc.2` without rewriting the already-pushed `v1.0.0-rc.1` tag. The `rc.2` NSIS installer rebuilt successfully, passed release staging and production dependency audit, installed silently as `1.0.0-rc.2`, matched the release host after Tauri marker normalization, and contained no Codex sidecar.
+
 ## 2026-07-24 Young CodexPet Hover Scale Repair
 
 - timestamp: 2026-07-24T00:07:41+08:00

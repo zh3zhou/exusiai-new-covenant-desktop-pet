@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes target the latest published `v1.x` release and the default branch. The project is currently preparing `v1.0.0-rc.1`; no public binary is supported until a Release is actually published.
+Security fixes target the latest published `v1.x` release and the default branch. The project is currently preparing `v1.0.0-rc.2`; no public binary is supported until a Release is actually published.
 
 ## Report a vulnerability
 

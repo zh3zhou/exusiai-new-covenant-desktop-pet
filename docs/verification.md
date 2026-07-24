@@ -20,20 +20,21 @@
 
 | 文件 | 字节 | SHA-256 |
 | --- | ---: | --- |
-| `Apulupie-Windows-x64-Setup.exe` | 10,486,340 | `c8d13069d46d2773be213911bf875028c3834b15624361736b26d95d5f7c73db` |
-| `Apulupie-Codex-Pets.zip` | 6,391,615 | `5ed6c6f6a34974ef072e855257d11dbeaa1f4c3fce920a46b844f82355b189a7` |
-| `Apulupie-Web-Pets.zip` | 5,067,376 | `77458402f84143af8818c2d32f7f0d3f8e498a03b1a7d7fe60e2b43c773c3b7a` |
+| `Apulupie-Windows-x64-Setup.exe` | 10,488,024 | `72e1e8f09e08dc57de87ad39ad70b46af398fc9a5c7916c1be7c6a1975fc7951` |
+| `Apulupie-Codex-Pets.zip` | 6,391,615 | `71e9c6ca416db853575bedb7a2faad8c810da66b25a3c4a938d56a7e1eccc166` |
+| `Apulupie-Web-Pets.zip` | 5,067,376 | `dd2489dd377af2cf8f90d37c2687394d344e58b8b6460f2c132fd17b32626e1b` |
 | `CREATE-YOUR-OWN-CODEX-PET.zh-CN.md` | 10,606 | `0dfa8ddb92038d4ddd8ecbeb41d74a7f024ce8bf8c53a3ee3509dcb0980f9e27` |
 
 最终公开图集 SHA-256：新约能天使 `8434109e6b3edeaf44e772a9213cc013490363e0fa256d9c2627e6d0a265c7db`；幼年能天使 `49367d84b19a4ae76a1742aab3b76b301ec5d51355df45af90ec8378cc53ace3`；阿噗噜派 `ede50eb2fa0a4b404cb9537bd94aa05475a8df6abe05e5dd070b1f1a27c00002`。幼年悬浮反应已改为等高原地回应并通过大小一致性门；两套修订方向行均通过结构验证和独立视觉 QA。阿噗噜派连续性报告中的内部透明孔属于两脚之间与光环内部的合法负空间，方向接触表未见裁切。
 
 已完成的 Windows RC 证据：
 
-- 安装包静默安装退出 `0`；`pnpm.cmd verify:installed-release` 确认版本 `1.0.0-rc.1`、安装/构建主机规范化哈希一致且 Codex sidecar 数量为 `0`。
+- `v1.0.0-rc.2` 安装包静默安装退出 `0`；`pnpm.cmd verify:installed-release` 确认安装、Tauri 与构建版本均为 `1.0.0-rc.2`，安装/构建主机规范化 SHA-256 均为 `c73d14a2cf5cbaa759a7e271bc3d81547e53d7f61e1462f33bf2d634fd74d96b`，Codex sidecar 数量为 `0`。
 - Defender 安装包扫描前后威胁数均为 `0`。
 - `pnpm.cmd verify:dialogue-stress` 连续开关气泡 `200` 次，进程响应且新增 Hang/Crash 事件为 `0`。
 - 安装版切换到苹果乐、收起对话后执行 600 秒真实采样：平均 CPU `0.000%`、P95 `0.000%`、平均工作集 `78.6 MiB`、峰值 `78.7 MiB`，性能目标通过。
 - 当前机器发现并修复同步 Tauri setup 阶段的 WebView2 启动竞态；透明无框窗口改为不依赖 renderer IPC 才可见，持久化布局延迟到 renderer ready 后一次性应用。
+- GitHub `CI #1` 发现两个启动契约测试在 Windows CRLF 检出下无法提取 Rust 函数。测试改为先规范化换行；本机完整 `pnpm.cmd verify` 随后退出 `0`，覆盖 12 个脚本测试、89 个 TypeScript 测试、49 个 Rust 测试和生产构建。修订版使用不改写旧标签的 `v1.0.0-rc.2`。
 
 尚未完成：未签名安装包 SmartScreen 提示的真人观察、透明像素/无双显的最终视觉确认、Codex 四状态与 16 方向实机烟测、Web 上传烟测，以及 GitHub/Gitee 下载后字节一致性检查。它们仍是发布硬门，不由自动测试替代。
 
@@ -90,7 +91,7 @@ pnpm.cmd verify:release
 
 ## 发布硬门
 
-只有以下条件全部满足，才可以把草稿 Release 从 `v1.0.0-rc.1` 推进到正式版本：
+只有以下条件全部满足，才可以把草稿 Release 从 `v1.0.0-rc.2` 推进到正式版本：
 
 - 三形态视觉由用户明确批准；
 - provenance 和作者/许可声明完整；

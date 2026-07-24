@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
+function normalizeNewlines(source) {
+  return source.replace(/\r\n?/g, "\n");
+}
+
 test("production CSP excludes development loopback while devCsp permits Vite", async () => {
   const config = JSON.parse(await readFile("apps/desktop/src-tauri/tauri.conf.json", "utf8"));
   const { csp, devCsp } = config.app.security;
@@ -22,7 +26,9 @@ test("draft release provisions the pinned Web-pet image dependency before buildi
 });
 
 test("Windows startup avoids cursor IPC before WebView2 is ready", async () => {
-  const source = await readFile("apps/desktop/src-tauri/src/settings.rs", "utf8");
+  const source = normalizeNewlines(
+    await readFile("apps/desktop/src-tauri/src/settings.rs", "utf8"),
+  );
   const applyInitialWindow = source.match(
     /pub fn apply_initial_window\([\s\S]*?\n}\n\npub fn resize_dialogue_window/,
   )?.[0];
@@ -44,8 +50,12 @@ test("the transparent pet window cannot remain permanently hidden when renderer 
 });
 
 test("native window mutations are deferred until the renderer signals readiness", async () => {
-  const setup = await readFile("apps/desktop/src-tauri/src/lib.rs", "utf8");
-  const commands = await readFile("apps/desktop/src-tauri/src/commands.rs", "utf8");
+  const setup = normalizeNewlines(
+    await readFile("apps/desktop/src-tauri/src/lib.rs", "utf8"),
+  );
+  const commands = normalizeNewlines(
+    await readFile("apps/desktop/src-tauri/src/commands.rs", "utf8"),
+  );
   assert.doesNotMatch(setup, /apply_initial_window\(/);
   assert.match(commands, /pub fn show_when_ready[\s\S]*?apply_initial_window\(&window, &settings\)/);
   const readyCommand = commands.match(

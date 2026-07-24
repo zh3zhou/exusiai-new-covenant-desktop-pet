@@ -61,7 +61,7 @@ Record command, exit code, date, Windows version, and artifact hashes in `docs/v
 ## Dual-host Gate
 
 - Push one reviewed `main` commit to `github` and `gitee`; do not rebuild per host.
-- Create `v1.0.0-rc.1`; keep the GitHub Release draft until all manual gates pass.
+- Create `v1.0.0-rc.2`; keep the GitHub Release draft until all manual gates pass.
 - Download GitHub draft attachments and verify `SHA256SUMS.txt` before uploading the same bytes to Gitee.
 - Download one EXE from each host and require identical SHA-256 values.
 - Do not publish a Gitee RC or add a direct Gitee EXE link until the attachment is stable and the Windows smoke gates pass.

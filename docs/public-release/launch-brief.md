@@ -3,7 +3,7 @@
 ## Release
 
 - Project: 阿噗噜派！ / Exusiai the New Covenant Desktop Pet
-- Candidate: `v1.0.0-rc.1`; no public release date is committed.
+- Candidate: `v1.0.0-rc.2`; no public release date is committed.
 - Product: Windows 11 desktop application plus three Codex v2 custom-pet packages.
 - Public surfaces: GitHub is primary; Gitee mirrors the same verified release bytes after GitHub RC approval.
 

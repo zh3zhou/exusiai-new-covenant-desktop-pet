@@ -6,7 +6,7 @@
 
 一个面向 Windows 11 的非官方同人桌宠项目：既可作为 Codex 自定义宠物，也可作为独立桌面伴侣运行。独立版在没有 Codex、网络或 API 密钥时仍能以本地 Mock 模式工作。
 
-**当前状态：`v1.0.0-rc.1` 本地候选版已构建，尚未公开。** 三套 `visual-v3` 原创重绘已通过比例、结构、来源和独立视觉 QA；Windows 安装/性能、Codex 状态、Web 上传及双站哈希仍是发布硬门。在首个 Release 发布前，下面的 latest 下载链接会返回 404。
+**当前状态：`v1.0.0-rc.2` 候选版正在进行公开 CI 与草稿 Release 验证，尚未正式发布。** 三套 `visual-v3` 原创重绘已通过比例、结构、来源和独立视觉 QA；Codex 状态、Web 上传及双站哈希仍是发布硬门。在首个 Release 正式发布前，下面的 latest 下载链接会返回 404。
 
 本项目与 Hypergryph、Yostar、鹰角网络、明日方舟或 OpenAI 无官方合作、认可或隶属关系。“Exusiai the New Covenant”等角色名称、角色设定及相关商标属于各自权利方。详见[版权与素材](#版权与素材)和 [NOTICE](NOTICE)。
 
@@ -182,7 +182,7 @@ pnpm bench:idle
 
 **Apulupie / Exusiai the New Covenant Desktop Pet** is an unofficial Windows 11 fan companion with two distributions: Codex custom pets and a standalone Tauri desktop application. The standalone app remains useful in deterministic local Mock mode without Codex, a network connection, or an API key.
 
-**Status: local `v1.0.0-rc.1` candidate built; not public yet.** All three original `visual-v3` redraws passed proportion, structural, provenance, and independent visual QA. Windows install/performance, Codex-state, Web-upload, and cross-host hash checks remain release gates. The latest-download links return 404 until a Release is published.
+**Status: `v1.0.0-rc.2` is undergoing public CI and draft-Release verification; it is not formally published yet.** All three original `visual-v3` redraws passed proportion, structural, provenance, and independent visual QA. Codex-state, Web-upload, and cross-host hash checks remain release gates. The latest-download links return 404 until a Release is published.
 
 This project is not affiliated with, endorsed by, or sponsored by Hypergryph, Yostar, Arknights, or OpenAI. Character names, character concepts, and related marks belong to their respective owners.
 
