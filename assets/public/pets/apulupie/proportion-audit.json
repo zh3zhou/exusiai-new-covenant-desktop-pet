@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "petId": "apulupie",
+  "kind": "compact",
+  "frame": { "width": 192, "height": 208 },
+  "bodyBounds": { "top": 8, "sole": 203, "left": 5, "right": 188 },
+  "limits": { "aspectRatio": [0.90, 1.05] },
+  "review": {
+    "status": "approved",
+    "reviewedBy": "zh3zhou",
+    "reviewedAt": "2026-07-22T17:25:05.4032823Z"
+  }
+}

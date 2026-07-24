@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "petId": "exusiai-new-covenant",
+  "kind": "humanoid",
+  "frame": { "width": 192, "height": 208 },
+  "bodyBounds": { "top": 21, "sole": 197 },
+  "landmarks": { "chin": 49, "crotch": 110, "knee": 153, "ankle": 181 },
+  "limits": {
+    "headFraction": [0.155, 0.165],
+    "headsTall": [6.2, 6.5],
+    "legFraction": [0.48, 0.52],
+    "hardMaxLegFraction": 0.53,
+    "kneeFraction": [0.73, 0.76],
+    "ankleFraction": [0.89, 0.92]
+  },
+  "review": {
+    "status": "approved",
+    "reviewedBy": "zh3zhou",
+    "reviewedAt": "2026-07-22T17:25:05.4032823Z"
+  }
+}

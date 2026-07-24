@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://apulupie.local/schemas/dialogue-response.schema.json",
+  "title": "ApulupieModelResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "bubbleText",
+    "detailText",
+    "emotion",
+    "animationHint",
+    "followUps"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "bubbleText": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240
+    },
+    "detailText": {
+      "type": ["string", "null"],
+      "maxLength": 6000
+    },
+    "emotion": {
+      "enum": [
+        "calm",
+        "focused",
+        "curious",
+        "pleased",
+        "concerned",
+        "sleepy"
+      ]
+    },
+    "animationHint": {
+      "enum": [
+        "idle",
+        "waving",
+        "jumping",
+        "failed",
+        "waiting",
+        "running",
+        "review"
+      ]
+    },
+    "followUps": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 48
+      }
+    }
+  }
+}

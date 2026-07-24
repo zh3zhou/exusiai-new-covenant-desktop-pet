@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "petId": "exusiai-new-covenant",
+  "authors": ["zh3zhou"],
+  "artDirection": ["zh3zhou"],
+  "tools": [
+    {
+      "name": "OpenAI GPT Image",
+      "role": "original redraw and complete animation-row generation"
+    }
+  ],
+  "createdAt": "2026-07-22",
+  "userApprovedAt": "2026-07-22T17:25:05.4032823Z",
+  "sourceType": "original-redraw",
+  "license": "CC-BY-NC-4.0",
+  "canonicalSpritesheetSha256": "8434109e6b3edeaf44e772a9213cc013490363e0fa256d9c2627e6d0a265c7db",
+  "privateReferencesCommitted": false,
+  "qa": {
+    "neutralDesignApproved": true,
+    "standardRowsValidated": true,
+    "directionHardGatesPassed": true,
+    "completeRowRepairsOnly": true
+  },
+  "notes": "Public visual-v3 redraw. Private references and rejected generations are not included. The art license covers only the contributor's own expression and does not grant rights in the underlying character or marks."
+}

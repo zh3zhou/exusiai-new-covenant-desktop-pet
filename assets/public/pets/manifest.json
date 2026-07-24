@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-07-22T19:23:04.5563565Z",
+  "pets": [
+    {
+      "slug": "exusiai-new-covenant",
+      "displayName": "新约能天使 / Exusiai the New Covenant",
+      "license": "CC-BY-NC-4.0"
+    },
+    {
+      "slug": "young-exusiai",
+      "displayName": "幼年能天使 / Young Exusiai",
+      "license": "CC-BY-NC-4.0"
+    },
+    {
+      "slug": "apulupie",
+      "displayName": "阿噗噜派！ / Apulupie",
+      "license": "CC-BY-NC-4.0"
+    }
+  ]
+}

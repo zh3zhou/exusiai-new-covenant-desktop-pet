@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "petId": "young-exusiai",
+  "kind": "humanoid",
+  "frame": { "width": 192, "height": 208 },
+  "bodyBounds": { "top": 22, "sole": 201 },
+  "landmarks": { "chin": 59, "crotch": 124, "knee": 157, "ankle": 188 },
+  "limits": {
+    "headFraction": [0.20, 0.23],
+    "headsTall": [4.5, 5.0],
+    "legFraction": [0.40, 0.47],
+    "hardMaxLegFraction": 0.48,
+    "kneeFraction": [0.73, 0.78],
+    "ankleFraction": [0.90, 0.95]
+  },
+  "animationConsistency": {
+    "referenceState": "idle",
+    "referenceFrame": 0,
+    "referenceHeight": 198,
+    "referencePixelArea": 9045,
+    "hoverReaction": {
+      "state": "jumping",
+      "design": "in-place acknowledgement",
+      "frameHeights": [198, 198, 198, 198, 198],
+      "framePixelAreas": [9050, 9046, 9830, 9083, 9084]
+    },
+    "limits": {
+      "maxHeightDeviationPx": 2,
+      "maxPixelAreaRatio": 1.15
+    }
+  },
+  "review": {
+    "status": "approved",
+    "reviewedBy": "zh3zhou",
+    "reviewedAt": "2026-07-22T17:25:05.4032823Z",
+    "requiresAnimationConsistency": true
+  }
+}

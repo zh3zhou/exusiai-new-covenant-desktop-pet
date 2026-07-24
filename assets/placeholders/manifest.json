@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "policy": "original-geometric-placeholder-only",
+  "forms": [
+    {
+      "id": "new-covenant-angel",
+      "status": "renderer-generated-placeholder",
+      "officialAsset": false
+    },
+    {
+      "id": "child-remiel",
+      "status": "renderer-generated-placeholder",
+      "officialAsset": false
+    },
+    {
+      "id": "apple-remiel",
+      "status": "renderer-generated-placeholder",
+      "officialAsset": false
+    }
+  ]
+}
+

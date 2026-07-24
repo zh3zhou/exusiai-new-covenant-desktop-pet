@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "petId": "apulupie",
+  "authors": ["zh3zhou"],
+  "artDirection": ["zh3zhou"],
+  "tools": [
+    {
+      "name": "OpenAI GPT Image",
+      "role": "original redraw and complete animation-row generation"
+    }
+  ],
+  "createdAt": "2026-07-22",
+  "userApprovedAt": "2026-07-22T19:23:04.5563565Z",
+  "sourceType": "original-redraw",
+  "license": "CC-BY-NC-4.0",
+  "canonicalSpritesheetSha256": "ede50eb2fa0a4b404cb9537bd94aa05475a8df6abe05e5dd070b1f1a27c00002",
+  "privateReferencesCommitted": false,
+  "qa": {
+    "neutralDesignApproved": true,
+    "standardRowsValidated": true,
+    "directionHardGatesPassed": true,
+    "completeRowRepairsOnly": true
+  },
+  "notes": "Public visual-v3 redraw with a bright halo and no top hat. The independently redrawn direction cycle preserves the asymmetric leaf and fringe and was visually approved without edge cropping. Private references and rejected generations are not included. The art license covers only the contributor's own expression and does not grant rights in the underlying character or marks."
+}

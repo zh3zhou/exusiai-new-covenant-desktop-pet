@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+test("production CSP excludes development loopback while devCsp permits Vite", async () => {
+  const config = JSON.parse(await readFile("apps/desktop/src-tauri/tauri.conf.json", "utf8"));
+  const { csp, devCsp } = config.app.security;
+  assert.ok(!csp.includes("localhost:1420"));
+  assert.ok(!csp.includes("ws://"));
+  assert.match(devCsp, /http:\/\/localhost:1420/);
+  assert.match(devCsp, /ws:\/\/localhost:1420/);
+});
+
+test("draft release provisions the pinned Web-pet image dependency before building", async () => {
+  const workflow = await readFile(".github/workflows/release.yml", "utf8");
+  const setupPython = workflow.indexOf("actions/setup-python@v5");
+  const installPillow = workflow.indexOf("Pillow==12.2.0");
+  const buildRelease = workflow.indexOf("pnpm build:windows:public");
+  assert.ok(setupPython >= 0, "release workflow must provision Python");
+  assert.ok(installPillow > setupPython, "release workflow must install pinned Pillow after Python");
+  assert.ok(buildRelease > installPillow, "release build must run after Pillow is available");
+});
+
+test("Windows startup avoids cursor IPC before WebView2 is ready", async () => {
+  const source = await readFile("apps/desktop/src-tauri/src/settings.rs", "utf8");
+  const applyInitialWindow = source.match(
+    /pub fn apply_initial_window\([\s\S]*?\n}\n\npub fn resize_dialogue_window/,
+  )?.[0];
+  assert.ok(applyInitialWindow, "apply_initial_window function was not found");
+  assert.doesNotMatch(
+    applyInitialWindow,
+    /\.set_ignore_cursor_events\(/,
+    "cursor passthrough IPC must wait until WebView2 is ready",
+  );
+});
+
+test("the transparent pet window cannot remain permanently hidden when renderer IPC fails", async () => {
+  const config = JSON.parse(await readFile("apps/desktop/src-tauri/tauri.conf.json", "utf8"));
+  const [window] = config.app.windows;
+  assert.equal(window.transparent, true);
+  assert.deepEqual(window.backgroundColor, [0, 0, 0, 0]);
+  assert.equal(window.decorations, false);
+  assert.equal(window.visible, true);
+});
+
+test("native window mutations are deferred until the renderer signals readiness", async () => {
+  const setup = await readFile("apps/desktop/src-tauri/src/lib.rs", "utf8");
+  const commands = await readFile("apps/desktop/src-tauri/src/commands.rs", "utf8");
+  assert.doesNotMatch(setup, /apply_initial_window\(/);
+  assert.match(commands, /pub fn show_when_ready[\s\S]*?apply_initial_window\(&window, &settings\)/);
+  const readyCommand = commands.match(
+    /pub fn show_when_ready\([\s\S]*?\n}\n\n#\[tauri::command\]\npub fn hide_window/,
+  )?.[0];
+  assert.ok(readyCommand, "show_when_ready command was not found");
+  assert.match(readyCommand, /initial_window_applied\.swap\(true, Ordering::AcqRel\)/);
+  assert.match(
+    setup,
+    /\.on_page_load\([\s\S]*?PageLoadEvent::Finished[\s\S]*?window\.show\(\)/,
+    "page load must retain a visible-window fallback when atlas readiness fails",
+  );
+});

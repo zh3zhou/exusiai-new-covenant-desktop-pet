@@ -1,0 +1,68 @@
+{
+  "name": "exusiai-new-covenant-desktop-pet",
+  "version": "1.0.0-rc.1",
+  "description": "Unofficial Windows 11 Codex custom pet and standalone desktop companion with three Exusiai forms, offline Mock dialogue, and optional model providers.",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/issues"
+  },
+  "keywords": [
+    "codex-pet",
+    "desktop-pet",
+    "tauri",
+    "windows-11",
+    "exusiai",
+    "fan-project"
+  ],
+  "private": true,
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @apulupie/desktop tauri dev",
+    "dev:renderer": "pnpm --filter @apulupie/desktop dev",
+    "build": "pnpm --filter @apulupie/desktop build",
+    "build:fallback": "pnpm --filter @apulupie/desktop build:fallback",
+    "build:windows": "pnpm build:windows:public",
+    "build:codex-pets": "node scripts/build-codex-pets.mjs",
+    "build:web-pets": "node scripts/build-web-pets.mjs",
+    "build:windows:public": "pnpm verify:public && pnpm build:codex-pets && pnpm build:web-pets && node scripts/prune-stale-nsis.mjs && pnpm --filter @apulupie/desktop tauri:build && pnpm verify:release",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm test:scripts && pnpm -r --if-present test",
+    "test:scripts": "node --test scripts/bench-metrics.test.mjs scripts/config-security.test.mjs scripts/prune-stale-nsis.test.mjs scripts/public-preflight-utils.test.mjs scripts/release-sbom.test.mjs scripts/webp-utils.test.mjs",
+    "test:unit": "pnpm --filter './packages/**' --if-present test",
+    "test:renderer": "pnpm --filter @apulupie/desktop test",
+    "test:contract": "pnpm --filter @apulupie/contracts test",
+    "test:animation-contract": "pnpm --filter @apulupie/animation-runtime test",
+    "verify:project": "node scripts/verify-project-contract.mjs",
+    "verify:privacy": "node scripts/verify-privacy.mjs",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "verify:proportions": "node scripts/verify-proportion-audit.mjs",
+    "verify:public": "node scripts/verify-public.mjs && pnpm verify:proportions",
+    "verify:release": "node scripts/verify-release.mjs",
+    "verify:rust": "node scripts/verify-rust.mjs",
+    "verify:codex-probe": "node scripts/verify-codex-probe.mjs",
+    "verify:app-server": "node scripts/verify-app-server.mjs",
+    "verify:app-server-turn": "node scripts/verify-app-server-turn.mjs",
+    "verify:window-shell": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows-smoke/verify-window-shell.ps1",
+    "verify:native-readiness": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows-smoke/verify-native-readiness.ps1",
+    "prepare:apple-idle": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows-smoke/prepare-apple-idle.ps1",
+    "verify:dialogue-stress": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows-smoke/verify-dialogue-stress.ps1",
+    "verify:installed-release": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/windows-smoke/verify-installed-release.ps1",
+    "verify:codex-protocol": "node scripts/verify-codex-protocol.mjs",
+    "verify:mock": "pnpm verify:project && pnpm typecheck && pnpm test && pnpm verify:privacy && pnpm verify:assets && pnpm build:fallback",
+    "verify": "pnpm verify:project && pnpm typecheck && pnpm test && pnpm verify:privacy && pnpm verify:assets && pnpm verify:codex-protocol && pnpm verify:rust && pnpm verify:public && pnpm build",
+    "bench:idle": "node scripts/bench-idle.mjs"
+  },
+  "devDependencies": {
+    "@openai/codex": "0.144.1",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

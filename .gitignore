@@ -1,0 +1,27 @@
+node_modules/
+.pnpm-store/
+dist/
+coverage/
+target/
+*.log
+.DS_Store
+Thumbs.db
+
+# Private character material and ephemeral desktop context must never be committed.
+assets/local-private/
+apps/desktop/public/pets-private/
+apps/desktop/public/pets/
+work/
+
+# Local credentials and runtime state.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Tauri and editor-local state.
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/binaries/codex-*.exe
+.idea/
+.vscode/
