@@ -6,7 +6,7 @@
 
 一个面向 Windows 11 的非官方同人桌宠项目：既可作为 Codex 自定义宠物，也可作为独立桌面伴侣运行。独立版在没有 Codex、网络或 API 密钥时仍能以本地 Mock 模式工作。
 
-**当前状态：`v1.0.0-rc.6` 已完成本地构建、安装与自动门禁，尚未正式发布。** 三套 `visual-v3` 原创重绘已通过比例、结构、来源和用户视觉验收；Codex 状态、Web 上传、SmartScreen 目视确认及双站哈希仍是发布硬门。在首个 Release 正式发布前，下面的 latest 下载链接会返回 404。
+**当前状态：`v1.0.0-rc.6` 已作为公开预览版发布。** 本地与 GitHub Windows CI、安装、性能、公开素材及发布附件门禁已通过；Codex 四状态/16 方向、Web 上传、SmartScreen 目视确认及 Gitee 双站哈希仍标记为待验证。它是未签名的候选版本，不是稳定版。
 
 本项目与 Hypergryph、Yostar、鹰角网络、明日方舟或 OpenAI 无官方合作、认可或隶属关系。“Exusiai the New Covenant”等角色名称、角色设定及相关商标属于各自权利方。详见[版权与素材](#版权与素材)和 [NOTICE](NOTICE)。
 
@@ -41,9 +41,17 @@
 
 ## 下载桌面 EXE
 
-- [GitHub 最新 Release 页面](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest)
-- [固定文件名 latest EXE 直链](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest/download/Apulupie-Windows-x64-Setup.exe)
-- [Gitee Release 页面（中国大陆备用入口）](https://gitee.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases)
+- [RC6 Release 页面](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/tag/v1.0.0-rc.6)
+- [直接下载 Windows x64 安装包](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/download/v1.0.0-rc.6/Apulupie-Windows-x64-Setup.exe)
+- [下载全部历史版本](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases)
+- [未来稳定版 latest 页面](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest)（GitHub 的 `latest` 不包含 prerelease）
+- [未来稳定版固定 EXE 地址](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest/download/Apulupie-Windows-x64-Setup.exe)（RC6 请使用上方直链）
+
+GitHub Actions 生成的 RC6 安装包 SHA-256：
+
+```text
+EC2B9B6ED21AF61CAB8A1FC5B3BF3392C8C5672B83D334D6BF46F9F0B6F9FF73
+```
 
 首发 EXE 未进行代码签名，Windows SmartScreen 可能提示未知发布者。下载后先将文件 SHA-256 与同一 Release 中的 `SHA256SUMS.txt` 对照，再运行安装程序。Release 还应包含 `Apulupie-Codex-Pets.zip`、`Apulupie-Web-Pets.zip`、`CREATE-YOUR-OWN-CODEX-PET.zh-CN.md`、`sbom.cdx.json` 和 `THIRD_PARTY_NOTICES.md`。
 
@@ -182,7 +190,7 @@ pnpm bench:idle
 
 **Apulupie / Exusiai the New Covenant Desktop Pet** is an unofficial Windows 11 fan companion with two distributions: Codex custom pets and a standalone Tauri desktop application. The standalone app remains useful in deterministic local Mock mode without Codex, a network connection, or an API key.
 
-**Status: `v1.0.0-rc.6` has passed local build, installation, and automated release gates; it is not formally published yet.** All three original `visual-v3` redraws passed proportion, structural, provenance, and owner visual review. Codex-state, Web-upload, SmartScreen visual confirmation, and cross-host hash checks remain release gates. The latest-download links return 404 until a Release is published.
+**Status: `v1.0.0-rc.6` is publicly available as a preview release.** Local and GitHub Windows CI, installation, performance, public-asset, and release-artifact gates pass. Codex four-state/16-direction smoke, Web upload, SmartScreen visual confirmation, and Gitee cross-host hashing remain marked as pending. This is an unsigned release candidate, not a stable release.
 
 This project is not affiliated with, endorsed by, or sponsored by Hypergryph, Yostar, Arknights, or OpenAI. Character names, character concepts, and related marks belong to their respective owners.
 
@@ -215,9 +223,17 @@ works without Codex, and report every command, exit code, install path, and rema
 
 ## Download the Windows app
 
-- [Latest GitHub Release](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest)
-- [Stable latest EXE URL](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest/download/Apulupie-Windows-x64-Setup.exe)
-- [Gitee Releases (mainland China fallback)](https://gitee.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases)
+- [RC6 Release page](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/tag/v1.0.0-rc.6)
+- [Direct Windows x64 installer download](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/download/v1.0.0-rc.6/Apulupie-Windows-x64-Setup.exe)
+- [All releases](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases)
+- [Future stable latest page](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest) (`latest` excludes prereleases)
+- [Future stable fixed EXE URL](https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/latest/download/Apulupie-Windows-x64-Setup.exe) (use the RC6 direct link above for this candidate)
+
+GitHub Actions RC6 installer SHA-256:
+
+```text
+EC2B9B6ED21AF61CAB8A1FC5B3BF3392C8C5672B83D334D6BF46F9F0B6F9FF73
+```
 
 The first release is unsigned and may trigger SmartScreen. Compare the installer SHA-256 with `SHA256SUMS.txt` before running it. A Release also includes `Apulupie-Codex-Pets.zip`, `Apulupie-Web-Pets.zip`, the portable creator prompt, the CycloneDX SBOM, and third-party notices.
 
