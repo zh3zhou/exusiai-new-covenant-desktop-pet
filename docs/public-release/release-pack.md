@@ -2,10 +2,10 @@
 
 ## Verdict
 
-- State: local release candidate preparation; not approved for public download.
+- State: `v1.0.0-rc.6` is publicly available on GitHub as an unsigned prerelease after explicit owner approval.
 - Automatically verified: complete three-form v2 atlases, direction and proportion hard gates, public manifest/provenance, Codex/Web derivatives, full project gate, RC6 clean installation, installed-host/native-window checks, unsigned Windows installer, release hashes, SBOM, notices, and local release staging.
 - Primary blocker: remaining manual acceptance evidence—SmartScreen observation, a captured RC6 30-minute soak and 200 bubble cycles, Codex state/direction smoke, and Web upload smoke.
-- Other blockers: final standalone/Codex screenshots, valid GitHub/Gitee authentication, explicit public-action approval, and cross-host byte equality.
+- Other pending evidence: final standalone/Codex screenshots, Gitee authentication/mirroring, and cross-host byte equality.
 
 ## Public positioning
 
@@ -25,9 +25,9 @@ The recommended route is the Windows installer; CodexPet-only users can install 
 | `sbom.cdx.json` | pnpm and Cargo dependency inventory | release verifier |
 | `THIRD_PARTY_NOTICES.md` | dependency and rights notice | public preflight |
 
-Current local release hashes are recorded in `dist/release/SHA256SUMS.txt`. The Windows installer is intentionally unsigned and must remain a draft artifact until the manual gates are recorded.
+Current local release hashes are recorded in `dist/release/SHA256SUMS.txt`. GitHub Actions builds the public attachment independently, so the authoritative public hashes are the `SHA256SUMS.txt` attached to the GitHub prerelease. The Windows installer is intentionally unsigned and is published with an explicit prerelease and SmartScreen warning.
 
-GitHub Actions may create only a draft Release. Gitee receives the exact bytes downloaded from the verified GitHub draft; it must not rebuild them independently.
+GitHub Actions creates a draft Release first. RC6 was published as a prerelease only after the owner explicitly authorized public download and the remote attachments passed their own checksum file. Gitee must receive these exact GitHub bytes and must not rebuild them independently.
 
 ## Draft GitHub RC note
 
@@ -55,10 +55,10 @@ Please report the Windows version, display scale, reproduction steps, relevant l
 
 | Public action | Platform | Exact artifact | Risk | Approved |
 | --- | --- | --- | --- | --- |
-| Create public repository | GitHub | first reviewed `main` commit | exposes all tracked files | no |
+| Create public repository | GitHub | reviewed `main` commits | exposes all tracked files | yes |
 | Mirror repository | Gitee | same `main` commit | second public copy | no |
-| Create draft RC | GitHub | tag `v1.0.0-rc.6` and workflow artifacts | CI/public metadata | no |
-| Publish RC | GitHub | verified draft attachments | unsigned executable becomes public | no |
+| Create draft RC | GitHub | tag `v1.0.0-rc.6` and workflow artifacts | CI/public metadata | yes |
+| Publish RC | GitHub | verified draft attachments | unsigned executable becomes public | yes |
 | Publish matching RC | Gitee | byte-identical GitHub attachments | second download surface | no |
 
 ## Follow-up

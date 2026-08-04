@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-08-04 RC.6 Public GitHub Prerelease
+
+- intent: Make the verified RC6 artifacts publicly downloadable after explicit owner approval while preserving all remaining manual checks as disclosed prerelease limitations.
+- git_state: Committed the RC6 implementation and assets as `73564bd`, pushed `main`, and pushed annotated tag `v1.0.0-rc.6`. A follow-up README download-link commit `4498735` is also on `main`.
+- remote_evidence: GitHub Windows CI and Draft Release workflows completed successfully. Nine draft attachments were downloaded and verified against their remote `SHA256SUMS.txt` before publication.
+- public_download: GitHub prerelease `v1.0.0-rc.6` was published at `https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/tag/v1.0.0-rc.6`. An unauthenticated direct EXE download returned `10,195,727` bytes with SHA-256 `ec2b9b6ed21af61cab8a1fc5b3bf3392c8c5672b83d334d6bf46f9f0b6f9ff73`, matching the GitHub Actions attachment manifest.
+- remaining: Gitee authentication/mirroring, Codex four-state/16-direction smoke, Web upload, SmartScreen visual observation, and additional RC6 manual soak/UI stress evidence remain pending and are disclosed in the public prerelease notes.
+
 ## 2026-08-04 RC.6 Adult Left-Run Recovery
 
 - intent: Apply the left-running fix to the actual public, standalone, built CodexPet, and installed Codex asset after the prior turn stopped at a QA-only candidate.

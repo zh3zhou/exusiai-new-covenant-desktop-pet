@@ -2,6 +2,14 @@
 
 本文只记录公开仓库的可复现验收入口。历史私人安装包、机器路径、凭据、sidecar 哈希和私人素材证据不属于公开项目真相来源。
 
+## 2026-08-04 RC6 GitHub 公开下载验证
+
+- `main` 的 RC6 实现提交为 `73564bd7dbdc2c1fd626d0a0d6bed7b63e48ef5c`，公开下载 README 提交为 `44987358209ac0cb9a2d6f906aa40275b9bd440f`；标签 `v1.0.0-rc.6` 指向 RC6 实现提交。
+- GitHub CI `30885120722`、Draft Release `30885239907` 和 README 收尾 CI `30896221032` 全部成功。
+- 发布前从 GitHub 草稿下载九个附件，并逐项通过附件内 `SHA256SUMS.txt`。随后经用户明确授权将其发布为公开 prerelease。
+- 不携带登录凭据的 `curl` 从固定公开 URL 下载 `Apulupie-Windows-x64-Setup.exe` 成功；文件为 `10,195,727` 字节，SHA-256 为 `ec2b9b6ed21af61cab8a1fc5b3bf3392c8c5672b83d334d6bf46f9f0b6f9ff73`，与 GitHub Actions 远端清单完全一致。
+- 公开页面：`https://github.com/zh3zhou/exusiai-new-covenant-desktop-pet/releases/tag/v1.0.0-rc.6`。Gitee 镜像与双站哈希仍待登录后完成。
+
 ## 2026-08-04 RC6 左跑整行修复
 
 - 新约能天使 `running-left` 已由通过视觉验收的 `running-right` 完整 8 帧逐格镜像，并只对该行执行一次 alpha 保持的边缘去色；其余 10 行未替换。
