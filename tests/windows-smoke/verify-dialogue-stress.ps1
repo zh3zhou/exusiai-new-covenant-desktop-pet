@@ -92,17 +92,33 @@ function Wait-WindowSize {
 }
 
 function Wait-AutomationElement {
-    param([IntPtr]$Window, [string]$Name, [int]$TimeoutMilliseconds = 5000)
+    param(
+        [System.Diagnostics.Process]$Process,
+        [string]$Name,
+        [int]$TimeoutMilliseconds = 15000
+    )
     $deadline = [DateTime]::UtcNow.AddMilliseconds($TimeoutMilliseconds)
     $condition = New-Object System.Windows.Automation.PropertyCondition(
         [System.Windows.Automation.AutomationElement]::NameProperty,
         $Name
     )
     do {
-        $root = [System.Windows.Automation.AutomationElement]::FromHandle($Window)
-        if ($null -ne $root) {
-            $element = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
-            if ($null -ne $element) { return $element }
+        $Process.Refresh()
+        Assert-True (-not $Process.HasExited) "Host exited while waiting for automation element: $Name"
+        $currentWindow = [ApulupieDialogueProbe]::FindLargestVisibleWindow([uint32]$Process.Id)
+        if ($currentWindow -ne [IntPtr]::Zero) {
+            try {
+                $root = [System.Windows.Automation.AutomationElement]::FromHandle($currentWindow)
+                if ($null -ne $root) {
+                    $element = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                    if ($null -ne $element) { return $element }
+                }
+            }
+            catch [System.Windows.Automation.ElementNotAvailableException] {
+                # WebView2 can replace its first HWND during cold start. Retry against
+                # the process' current largest visible window instead of failing on a
+                # stale automation root.
+            }
         }
         Start-Sleep -Milliseconds 20
     } while ([DateTime]::UtcNow -lt $deadline)
@@ -143,11 +159,11 @@ try {
     Wait-WindowSize -Process $process -Window $window -Width 260 -Height 300
 
     for ($index = 1; $index -le $Iterations; $index++) {
-        $pet = Wait-AutomationElement -Window $window -Name "蕾缪乐桌宠。点击打开或收起对话。"
+        $pet = Wait-AutomationElement -Process $process -Name "蕾缪乐桌宠。点击打开或收起对话。"
         Invoke-AutomationElement -Element $pet -Name "pet"
         Wait-WindowSize -Process $process -Window $window -Width 560 -Height 340
 
-        $close = Wait-AutomationElement -Window $window -Name "收起对话"
+        $close = Wait-AutomationElement -Process $process -Name "收起对话"
         Invoke-AutomationElement -Element $close -Name "close dialogue"
         Wait-WindowSize -Process $process -Window $window -Width 260 -Height 300
         if ($index % 20 -eq 0 -or $index -eq $Iterations) {
