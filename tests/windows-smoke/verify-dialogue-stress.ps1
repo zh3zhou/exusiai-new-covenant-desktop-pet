@@ -150,6 +150,9 @@ try {
         $close = Wait-AutomationElement -Window $window -Name "收起对话"
         Invoke-AutomationElement -Element $close -Name "close dialogue"
         Wait-WindowSize -Process $process -Window $window -Width 260 -Height 300
+        if ($index % 20 -eq 0 -or $index -eq $Iterations) {
+            Write-Host "Dialogue stress progress: $index/$Iterations"
+        }
     }
 
     $process.Refresh()

@@ -7,6 +7,7 @@ import {
   frameForActivity,
   PUBLIC_PET_ATLAS_URLS,
   releaseInactiveFrameTextures,
+  resolvePetStageScale,
 } from "./petAtlas";
 
 describe("public v2 pet atlas mapping", () => {
@@ -69,6 +70,12 @@ describe("public v2 pet atlas mapping", () => {
       "/pets/young-exusiai/spritesheet.webp",
       "/pets/apulupie/spritesheet.webp",
     ]);
+  });
+
+  it("keeps the compact standalone window near native frame scale", () => {
+    expect(resolvePetStageScale(260, 300)).toBe(1);
+    expect(resolvePetStageScale(520, 600)).toBe(1.1);
+    expect(resolvePetStageScale(130, 150)).toBe(0.72);
   });
 
   it("destroys frames for forms that are no longer active", () => {

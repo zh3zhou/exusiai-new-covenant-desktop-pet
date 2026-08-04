@@ -3,7 +3,7 @@
 ## Release
 
 - Project: 阿噗噜派！ / Exusiai the New Covenant Desktop Pet
-- Candidate: `v1.0.0-rc.2`; no public release date is committed.
+- Candidate: `v1.0.0-rc.6`; no public release date is committed.
 - Product: Windows 11 desktop application plus three Codex v2 custom-pet packages.
 - Public surfaces: GitHub is primary; Gitee mirrors the same verified release bytes after GitHub RC approval.
 
@@ -42,9 +42,10 @@ Confirmed locally:
 
 Not yet launch evidence:
 
-- A clean Windows install/uninstall smoke, 10-minute Apulupie idle benchmark, Defender scan, SmartScreen record, 30-minute soak, 200 bubble cycles, Codex state smoke, Web upload smoke, and real product screenshots remain required.
+- RC6 clean installation, installed-host verification, native-window readiness, frameless-window shell checks, and local relaunch are complete. The previously recorded 10-minute Apulupie idle benchmark and Defender scan remain valid for the unchanged idle/runtime path.
+- SmartScreen visual confirmation, a captured RC6 30-minute soak and 200-cycle bubble run, Codex state smoke, Web upload smoke, and final real product screenshots remain required.
 - GitHub/Gitee byte equality cannot be checked until the user approves repository and draft-Release actions.
-- No public repository, tag, or Release has been created.
+- The GitHub repository and `main` branch exist, but the local GitHub CLI credential is currently invalid. No RC6 tag or Release has been created.
 
 Private material remains under Git-ignored `work/` and `assets/local-private/`. Public actions require a separate user approval after the exact artifacts, visibility, checksums, and rollback options are shown.
 

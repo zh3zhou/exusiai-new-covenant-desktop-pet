@@ -24,6 +24,37 @@
       "frameHeights": [198, 198, 198, 198, 198],
       "framePixelAreas": [9050, 9046, 9830, 9083, 9084]
     },
+    "directionalMovement": {
+      "normalization": "complete-row-redraw-from-idle-proportion-master",
+      "proportionProxyMethod": "largest-body-component-and-upper-red-hair-proxy",
+      "referenceHeadProxyHeight": 38,
+      "referenceBodyToHeadProxy": 5.2105,
+      "runningRight": {
+        "frameHeights": [192, 198, 191, 190, 195, 195, 196, 191],
+        "framePixelAreas": [8627, 8217, 8576, 8144, 8002, 7732, 8146, 8033],
+        "headProxyHeights": [43, 42, 43, 52, 42, 43, 43, 43],
+        "bodyToHeadProxy": [4.4186, 4.6667, 4.3721, 3.5962, 4.5714, 4.4651, 4.4884, 4.3488]
+      },
+      "runningLeft": {
+        "frameHeights": [195, 186, 195, 191, 195, 185, 195, 192],
+        "framePixelAreas": [8128, 7141, 7998, 7795, 7878, 7163, 8000, 7812],
+        "headProxyHeights": [39, 39, 39, 38, 39, 40, 40, 38],
+        "bodyToHeadProxy": [4.8974, 4.4359, 4.8974, 4.9474, 4.641, 4.575, 4.775, 4.7105]
+      },
+      "limits": {
+        "minHeightRatio": 0.90,
+        "maxHeightRatio": 1.01,
+        "minPixelAreaRatio": 0.75,
+        "maxPixelAreaRatio": 0.98,
+        "maxFrameHeightSpread": 1.07,
+        "maxFrameAreaSpread": 1.15,
+        "minMedianRelativeBodyToHeadProxy": 0.82,
+        "minPerFrameRelativeBodyToHeadProxy": 0.68,
+        "maxMedianRelativeHeadProxyHeight": 1.18,
+        "lowProxyFrameThreshold": 0.80,
+        "maxLowProxyFrames": 1
+      }
+    },
     "limits": {
       "maxHeightDeviationPx": 2,
       "maxPixelAreaRatio": 1.15
@@ -33,6 +64,11 @@
     "status": "approved",
     "reviewedBy": "zh3zhou",
     "reviewedAt": "2026-07-22T17:25:05.4032823Z",
-    "requiresAnimationConsistency": true
+    "requiresAnimationConsistency": true,
+    "directionalRepair": {
+      "status": "approved",
+      "requestedAt": "2026-07-25",
+      "approvedAt": "2026-07-25T10:05:57.3652038Z"
+    }
   }
 }

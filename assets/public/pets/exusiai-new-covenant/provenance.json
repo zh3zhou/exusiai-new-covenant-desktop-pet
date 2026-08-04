@@ -1,25 +1,37 @@
 {
-  "schemaVersion": 1,
-  "petId": "exusiai-new-covenant",
-  "authors": ["zh3zhou"],
-  "artDirection": ["zh3zhou"],
-  "tools": [
-    {
-      "name": "OpenAI GPT Image",
-      "role": "original redraw and complete animation-row generation"
-    }
-  ],
-  "createdAt": "2026-07-22",
-  "userApprovedAt": "2026-07-22T17:25:05.4032823Z",
-  "sourceType": "original-redraw",
-  "license": "CC-BY-NC-4.0",
-  "canonicalSpritesheetSha256": "8434109e6b3edeaf44e772a9213cc013490363e0fa256d9c2627e6d0a265c7db",
-  "privateReferencesCommitted": false,
-  "qa": {
-    "neutralDesignApproved": true,
-    "standardRowsValidated": true,
-    "directionHardGatesPassed": true,
-    "completeRowRepairsOnly": true
-  },
-  "notes": "Public visual-v3 redraw. Private references and rejected generations are not included. The art license covers only the contributor's own expression and does not grant rights in the underlying character or marks."
+    "schemaVersion":  1,
+    "petId":  "exusiai-new-covenant",
+    "authors":  [
+                    "zh3zhou"
+                ],
+    "artDirection":  [
+                         "zh3zhou"
+                     ],
+    "tools":  [
+                  {
+                      "name":  "OpenAI GPT Image",
+                      "role":  "original redraw and complete animation-row generation"
+                  },
+                  {
+                      "name":  "Hatch Pet deterministic pipeline",
+                      "role":  "framewise complete-row mirror and edge-local chroma despill"
+                  }
+              ],
+    "createdAt":  "2026-07-22",
+    "userApprovedAt":  "2026-08-04T00:00:00Z",
+    "sourceType":  "original-redraw",
+    "license":  "CC-BY-NC-4.0",
+    "canonicalSpritesheetSha256":  "70d1ed4f0a011b0a841867eebf7e68ca78ad6e7a4810a3655c132009f44f5d63",
+    "privateReferencesCommitted":  false,
+    "qa":  {
+               "neutralDesignApproved":  true,
+               "standardRowsValidated":  true,
+               "directionHardGatesPassed":  true,
+               "completeRowRepairsOnly":  true,
+               "directionalScaleRepairValidated":  true,
+               "wingTopologyRepairValidated":  true,
+               "directionalAnatomyComparedToIdleMaster":  true,
+               "directionalAnimationUserApproved":  true
+           },
+    "notes":  "Public visual-v3 redraw. The 2026-07-28 approved neutral master remains the complete idle-row source at a registered 198 px height. On 2026-08-04 the defective running-left row was replaced atomically by a framewise mirror of the user-approved running-right row after built-in ImageGen stalled; the mirrored row received one edge-local chroma-despill pass with alpha preserved. This deterministic recovery makes left/right anatomy, cadence, baseline, and shard topology identical, while mirrored asymmetric handedness remains an explicit limitation until an independently redrawn left row is approved. Private references and rejected generations are not included. The art license covers only the contributor\u0027s own expression and does not grant rights in the underlying character or marks."
 }

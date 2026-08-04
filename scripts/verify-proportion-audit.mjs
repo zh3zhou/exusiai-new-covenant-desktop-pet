@@ -15,6 +15,13 @@ const closeEnough = (actual, [minimum, maximum]) =>
   Number.isFinite(actual) && actual >= minimum - 1e-9 && actual <= maximum + 1e-9;
 
 const percent = (value) => `${(value * 100).toFixed(2)}%`;
+const median = (values) => {
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[middle - 1] + sorted[middle]) / 2
+    : sorted[middle];
+};
 
 export function validateProportionAudit(audit) {
   const errors = [];
@@ -103,7 +110,20 @@ export function validateProportionAudit(audit) {
     errors.push("landmarks must be vertically ordered: top < chin < crotch < knee < ankle < sole");
   }
 
-  if (audit.review?.requiresAnimationConsistency === true) {
+  if (
+    audit.review?.requiresAnimationConsistency === true
+    && audit.animationConsistency?.hoverReaction === undefined
+    && audit.animationConsistency?.directionalMovement === undefined
+  ) {
+    errors.push(
+      "review.requiresAnimationConsistency needs hoverReaction or directionalMovement evidence",
+    );
+  }
+
+  if (
+    audit.review?.requiresAnimationConsistency === true
+    && audit.animationConsistency?.hoverReaction !== undefined
+  ) {
     const consistency = audit.animationConsistency ?? {};
     const referenceHeight = consistency.referenceHeight;
     const referencePixelArea = consistency.referencePixelArea;
@@ -164,6 +184,147 @@ export function validateProportionAudit(audit) {
       }
       metrics.hoverMaximumPixelAreaRatio = maximumAreaRatio;
     }
+  }
+
+  const directional = audit.animationConsistency?.directionalMovement;
+  if (directional !== undefined) {
+    const referenceHeight = audit.animationConsistency?.referenceHeight;
+    const referencePixelArea = audit.animationConsistency?.referencePixelArea;
+    const referenceHeadProxyHeight = directional.referenceHeadProxyHeight;
+    const referenceBodyToHeadProxy = directional.referenceBodyToHeadProxy;
+    const directionalLimits = directional.limits ?? {};
+    const rowResults = {};
+
+    if (!Number.isFinite(referenceHeight) || referenceHeight <= 0) {
+      errors.push("directional movement requires a positive animationConsistency.referenceHeight");
+    }
+    if (!Number.isFinite(referencePixelArea) || referencePixelArea <= 0) {
+      errors.push("directional movement requires a positive animationConsistency.referencePixelArea");
+    }
+    if (!Number.isFinite(referenceHeadProxyHeight) || referenceHeadProxyHeight <= 0) {
+      errors.push("directional movement requires a positive referenceHeadProxyHeight");
+    }
+    if (!Number.isFinite(referenceBodyToHeadProxy) || referenceBodyToHeadProxy <= 0) {
+      errors.push("directional movement requires a positive referenceBodyToHeadProxy");
+    }
+
+    for (const [rowName, row] of [
+      ["runningRight", directional.runningRight],
+      ["runningLeft", directional.runningLeft],
+    ]) {
+      const frameHeights = row?.frameHeights;
+      const framePixelAreas = row?.framePixelAreas;
+      const headProxyHeights = row?.headProxyHeights;
+      const bodyToHeadProxy = row?.bodyToHeadProxy;
+      if (!Array.isArray(frameHeights) || frameHeights.length !== 8 || !frameHeights.every(Number.isFinite)) {
+        errors.push(`animationConsistency.directionalMovement.${rowName}.frameHeights must contain eight numbers`);
+        continue;
+      }
+      if (!Array.isArray(framePixelAreas) || framePixelAreas.length !== 8 || !framePixelAreas.every(Number.isFinite)) {
+        errors.push(`animationConsistency.directionalMovement.${rowName}.framePixelAreas must contain eight numbers`);
+        continue;
+      }
+      if (!Array.isArray(headProxyHeights) || headProxyHeights.length !== 8 || !headProxyHeights.every(Number.isFinite)) {
+        errors.push(`animationConsistency.directionalMovement.${rowName}.headProxyHeights must contain eight numbers`);
+        continue;
+      }
+      if (!Array.isArray(bodyToHeadProxy) || bodyToHeadProxy.length !== 8 || !bodyToHeadProxy.every(Number.isFinite)) {
+        errors.push(`animationConsistency.directionalMovement.${rowName}.bodyToHeadProxy must contain eight numbers`);
+        continue;
+      }
+      if (!Number.isFinite(referenceHeight) || !Number.isFinite(referencePixelArea)) continue;
+
+      const heightRatios = frameHeights.map((height) => height / referenceHeight);
+      const areaRatios = framePixelAreas.map((area) => area / referencePixelArea);
+      const minimumHeightRatio = Math.min(...heightRatios);
+      const maximumHeightRatio = Math.max(...heightRatios);
+      const minimumAreaRatio = Math.min(...areaRatios);
+      const maximumAreaRatio = Math.max(...areaRatios);
+      const frameAreaSpread = Math.max(...framePixelAreas) / Math.min(...framePixelAreas);
+      const frameHeightSpread = Math.max(...frameHeights) / Math.min(...frameHeights);
+      const medianRelativeBodyToHeadProxy =
+        median(bodyToHeadProxy) / referenceBodyToHeadProxy;
+      const medianRelativeHeadProxyHeight =
+        median(headProxyHeights) / referenceHeadProxyHeight;
+      const minimumRelativeBodyToHeadProxy =
+        Math.min(...bodyToHeadProxy) / referenceBodyToHeadProxy;
+      const lowProxyThreshold = directionalLimits.lowProxyFrameThreshold;
+      const lowProxyFrameCount = Number.isFinite(lowProxyThreshold)
+        ? bodyToHeadProxy.filter(
+          (value) => value / referenceBodyToHeadProxy < lowProxyThreshold,
+        ).length
+        : Number.POSITIVE_INFINITY;
+
+      for (const [name, value] of [
+        ["minHeightRatio", minimumHeightRatio],
+        ["maxHeightRatio", maximumHeightRatio],
+        ["minPixelAreaRatio", minimumAreaRatio],
+        ["maxPixelAreaRatio", maximumAreaRatio],
+        ["maxFrameHeightSpread", frameHeightSpread],
+        ["maxFrameAreaSpread", frameAreaSpread],
+      ]) {
+        const limit = directionalLimits[name];
+        if (!Number.isFinite(limit)) {
+          errors.push(`directional movement limit ${name} is required`);
+          continue;
+        }
+        const isMinimum = name.startsWith("min");
+        if ((isMinimum && value < limit) || (!isMinimum && value > limit)) {
+          errors.push(
+            `${rowName} ${name} ${value.toFixed(3)} violates ${limit.toFixed(3)}`,
+          );
+        }
+      }
+
+      for (const [name, value, comparison] of [
+        ["minMedianRelativeBodyToHeadProxy", medianRelativeBodyToHeadProxy, "minimum"],
+        ["minPerFrameRelativeBodyToHeadProxy", minimumRelativeBodyToHeadProxy, "minimum"],
+        ["maxMedianRelativeHeadProxyHeight", medianRelativeHeadProxyHeight, "maximum"],
+        ["maxLowProxyFrames", lowProxyFrameCount, "maximum"],
+      ]) {
+        const limit = directionalLimits[name];
+        if (!Number.isFinite(limit)) {
+          errors.push(`directional movement limit ${name} is required`);
+          continue;
+        }
+        const violates = comparison === "minimum" ? value < limit : value > limit;
+        if (violates) {
+          errors.push(`${rowName} ${name} ${value.toFixed(3)} violates ${limit.toFixed(3)}`);
+        }
+      }
+
+      rowResults[rowName] = {
+        medianBodyToHeadProxy: median(bodyToHeadProxy),
+        medianHeadProxyHeight: median(headProxyHeights),
+        minimumHeightRatio,
+        maximumHeightRatio,
+        minimumAreaRatio,
+        maximumAreaRatio,
+        frameHeightSpread,
+        frameAreaSpread,
+        minimumRelativeBodyToHeadProxy,
+        medianRelativeBodyToHeadProxy,
+        medianRelativeHeadProxyHeight,
+        lowProxyFrameCount,
+      };
+    }
+
+    if (rowResults.runningRight && rowResults.runningLeft) {
+      const rightMedian = rowResults.runningRight.medianBodyToHeadProxy;
+      const leftMedian = rowResults.runningLeft.medianBodyToHeadProxy;
+      const medianBodyToHeadDelta =
+        Math.abs(rightMedian - leftMedian) / Math.max(rightMedian, leftMedian);
+      const maximumDelta = directionalLimits.maxDirectionalMedianBodyToHeadDelta;
+
+      if (Number.isFinite(maximumDelta) && medianBodyToHeadDelta > maximumDelta) {
+        errors.push(
+          `running-left/right median body-to-head delta ${medianBodyToHeadDelta.toFixed(3)} `
+          + `exceeds ${maximumDelta.toFixed(3)}`,
+        );
+      }
+      metrics.directionalMedianBodyToHeadDelta = medianBodyToHeadDelta;
+    }
+    metrics.directionalMovement = rowResults;
   }
 
   return { ok: errors.length === 0, errors, warnings, metrics };
@@ -256,6 +417,110 @@ function runSelfTest() {
   }));
   if (scalePop.ok || !scalePop.errors.some((error) => error.includes("pixel-area ratio"))) {
     throw new Error("hover scale-pop regression was not rejected");
+  }
+
+  const consistentDirectionalMovement = validateProportionAudit(fixture({
+    animationConsistency: {
+      referenceHeight: 198,
+      referencePixelArea: 10_000,
+      directionalMovement: {
+        proportionProxyMethod: "largest-body-component-and-upper-red-hair-proxy",
+        referenceHeadProxyHeight: 33,
+        referenceBodyToHeadProxy: 6,
+        runningRight: {
+          frameHeights: [176, 174, 177, 171, 179, 174, 177, 173],
+          framePixelAreas: [9_100, 8_900, 8_850, 8_200, 8_500, 8_250, 8_100, 8_000],
+          headProxyHeights: [31, 31, 32, 31, 31, 32, 31, 31],
+          bodyToHeadProxy: [5.5, 5.4, 5.45, 5.3, 5.55, 5.35, 5.4, 5.3],
+        },
+        runningLeft: {
+          frameHeights: [176, 172, 170, 167, 167, 168, 170, 168],
+          framePixelAreas: [8_300, 8_000, 7_700, 7_500, 7_900, 7_850, 7_500, 8_250],
+          headProxyHeights: [34, 34, 35, 34, 34, 35, 34, 34],
+          bodyToHeadProxy: [5.2, 5.1, 5.0, 5.15, 5.2, 5.1, 5.0, 5.2],
+        },
+        limits: {
+          minHeightRatio: 0.80,
+          maxHeightRatio: 1.02,
+          minPixelAreaRatio: 0.70,
+          maxPixelAreaRatio: 1.0,
+          maxFrameHeightSpread: 1.08,
+          maxFrameAreaSpread: 1.2,
+          minMedianRelativeBodyToHeadProxy: 0.82,
+          minPerFrameRelativeBodyToHeadProxy: 0.68,
+          maxMedianRelativeHeadProxyHeight: 1.18,
+          lowProxyFrameThreshold: 0.80,
+          maxLowProxyFrames: 1,
+        },
+      },
+    },
+  }));
+  if (!consistentDirectionalMovement.ok) {
+    throw new Error(
+      `valid directional movement failed: ${consistentDirectionalMovement.errors.join("; ")}`,
+    );
+  }
+
+  const chibiDirectionalMovement = validateProportionAudit(fixture({
+    animationConsistency: {
+      referenceHeight: 198,
+      referencePixelArea: 10_000,
+      directionalMovement: {
+        proportionProxyMethod: "largest-body-component-and-upper-red-hair-proxy",
+        referenceHeadProxyHeight: 33,
+        referenceBodyToHeadProxy: 6,
+        runningRight: {
+          frameHeights: [190, 195, 188, 192, 190, 194, 189, 193],
+          framePixelAreas: [9_400, 9_000, 8_500, 9_200, 8_800, 8_300, 8_000, 8_200],
+          headProxyHeights: [44, 45, 46, 44, 45, 46, 45, 44],
+          bodyToHeadProxy: [3.8, 3.9, 3.7, 3.8, 3.9, 3.7, 3.8, 3.9],
+        },
+        runningLeft: {
+          frameHeights: [190, 194, 188, 191, 190, 193, 189, 192],
+          framePixelAreas: [9_100, 8_800, 8_500, 8_900, 8_600, 8_300, 8_000, 8_200],
+          headProxyHeights: [43, 44, 45, 43, 44, 45, 44, 43],
+          bodyToHeadProxy: [3.9, 3.8, 3.7, 3.9, 3.8, 3.7, 3.8, 3.9],
+        },
+        limits: {
+          minHeightRatio: 0.80,
+          maxHeightRatio: 1.02,
+          minPixelAreaRatio: 0.70,
+          maxPixelAreaRatio: 1.0,
+          maxFrameHeightSpread: 1.08,
+          maxFrameAreaSpread: 1.2,
+          minMedianRelativeBodyToHeadProxy: 0.82,
+          minPerFrameRelativeBodyToHeadProxy: 0.68,
+          maxMedianRelativeHeadProxyHeight: 1.18,
+          lowProxyFrameThreshold: 0.80,
+          maxLowProxyFrames: 1,
+        },
+      },
+    },
+  }));
+  if (
+    chibiDirectionalMovement.ok
+    || !chibiDirectionalMovement.errors.some(
+      (error) => error.includes("minMedianRelativeBodyToHeadProxy"),
+    )
+  ) {
+    throw new Error("directional head/body regression was not rejected");
+  }
+
+  const asymmetricAdult = JSON.parse(fs.readFileSync(
+    path.resolve(ROOT, "assets/public/pets/exusiai-new-covenant/proportion-audit.json"),
+    "utf8",
+  ));
+  asymmetricAdult.animationConsistency.directionalMovement.runningLeft.bodyToHeadProxy = [
+    5.3714, 5.1667, 5.3429, 5.1714, 5.3235, 5.3529, 5.5, 5.2,
+  ];
+  const asymmetricDirectionalMovement = validateProportionAudit(asymmetricAdult);
+  if (
+    asymmetricDirectionalMovement.ok
+    || !asymmetricDirectionalMovement.errors.some(
+      (error) => error.includes("running-left/right median body-to-head delta"),
+    )
+  ) {
+    throw new Error("left/right directional anatomy divergence was not rejected");
   }
 
   process.stdout.write("proportion audit self-test: ok\n");

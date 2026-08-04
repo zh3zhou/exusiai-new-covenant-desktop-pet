@@ -18,6 +18,15 @@ export const PUBLIC_PET_ATLAS_URLS: Readonly<Record<FormId, string>> = {
   "apple-remiel": "/pets/apulupie/spritesheet.webp",
 };
 
+/**
+ * Keep the standalone pet close to one native 192x208 frame at the compact
+ * 260x300 window size. Codex owns the scale of custom pets, so matching the
+ * perceived area is more useful than matching the outer window dimensions.
+ */
+export function resolvePetStageScale(width: number, height: number): number {
+  return Math.max(0.72, Math.min(width / 260, height / 260, 1.1));
+}
+
 export function activityToClip(
   activity: ActivityId,
   dragDirection: "left" | "right" = "right",

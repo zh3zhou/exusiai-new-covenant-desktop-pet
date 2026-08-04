@@ -1,21 +1,170 @@
 {
-  "schemaVersion": 1,
-  "petId": "exusiai-new-covenant",
-  "kind": "humanoid",
-  "frame": { "width": 192, "height": 208 },
-  "bodyBounds": { "top": 21, "sole": 197 },
-  "landmarks": { "chin": 49, "crotch": 110, "knee": 153, "ankle": 181 },
-  "limits": {
-    "headFraction": [0.155, 0.165],
-    "headsTall": [6.2, 6.5],
-    "legFraction": [0.48, 0.52],
-    "hardMaxLegFraction": 0.53,
-    "kneeFraction": [0.73, 0.76],
-    "ankleFraction": [0.89, 0.92]
-  },
-  "review": {
-    "status": "approved",
-    "reviewedBy": "zh3zhou",
-    "reviewedAt": "2026-07-22T17:25:05.4032823Z"
-  }
+    "schemaVersion":  1,
+    "petId":  "exusiai-new-covenant",
+    "kind":  "humanoid",
+    "frame":  {
+                  "width":  192,
+                  "height":  208
+              },
+    "bodyBounds":  {
+                       "top":  5,
+                       "sole":  203
+                   },
+    "landmarks":  {
+                      "chin":  36.5,
+                      "crotch":  103.875,
+                      "knee":  153.5,
+                      "ankle":  185
+                  },
+    "limits":  {
+                   "headFraction":  [
+                                        0.155,
+                                        0.165
+                                    ],
+                   "headsTall":  [
+                                     6.2,
+                                     6.5
+                                 ],
+                   "legFraction":  [
+                                       0.48,
+                                       0.52
+                                   ],
+                   "hardMaxLegFraction":  0.53,
+                   "kneeFraction":  [
+                                        0.73,
+                                        0.76
+                                    ],
+                   "ankleFraction":  [
+                                         0.89,
+                                         0.92
+                                     ]
+               },
+    "animationConsistency":  {
+                                 "referenceState":  "idle",
+                                 "referenceFrame":  0,
+                                 "referenceHeight":  198,
+                                 "referencePixelArea":  11023,
+                                 "directionalMovement":  {
+                                                             "normalization":  "approved-neutral-master-plus-complete-row-mirrored-recovery",
+                                                             "proportionProxyMethod":  "largest-body-component-and-upper-red-hair-proxy",
+                                                             "referenceHeadProxyHeight":  34,
+                                                             "referenceBodyToHeadProxy":  5.8235,
+                                                             "runningRight":  {
+                                                                                  "frameHeights":  [
+                                                                                                       187,
+                                                                                                       187,
+                                                                                                       189,
+                                                                                                       196,
+                                                                                                       195,
+                                                                                                       198,
+                                                                                                       194,
+                                                                                                       187
+                                                                                                   ],
+                                                                                  "framePixelAreas":  [
+                                                                                                          7481,
+                                                                                                          6856,
+                                                                                                          7602,
+                                                                                                          7191,
+                                                                                                          7315,
+                                                                                                          7628,
+                                                                                                          7401,
+                                                                                                          6975
+                                                                                                      ],
+                                                                                  "headProxyHeights":  [
+                                                                                                           28,
+                                                                                                           28,
+                                                                                                           29,
+                                                                                                           29,
+                                                                                                           28,
+                                                                                                           29,
+                                                                                                           28,
+                                                                                                           29
+                                                                                                       ],
+                                                                                  "bodyToHeadProxy":  [
+                                                                                                          6.5357,
+                                                                                                          6.5357,
+                                                                                                          6.3793,
+                                                                                                          6.6207,
+                                                                                                          6.8214,
+                                                                                                          6.7586,
+                                                                                                          6.7857,
+                                                                                                          6.3448
+                                                                                                      ]
+                                                                              },
+                                                             "runningLeft":  {
+                                                                                 "frameHeights":  [
+                                                                                                      187,
+                                                                                                      187,
+                                                                                                      189,
+                                                                                                      196,
+                                                                                                      195,
+                                                                                                      198,
+                                                                                                      194,
+                                                                                                      187
+                                                                                                  ],
+                                                                                 "framePixelAreas":  [
+                                                                                                         7481,
+                                                                                                         6856,
+                                                                                                         7602,
+                                                                                                         7191,
+                                                                                                         7315,
+                                                                                                         7628,
+                                                                                                         7401,
+                                                                                                         6975
+                                                                                                     ],
+                                                                                 "headProxyHeights":  [
+                                                                                                          28,
+                                                                                                          28,
+                                                                                                          29,
+                                                                                                          29,
+                                                                                                          28,
+                                                                                                          29,
+                                                                                                          28,
+                                                                                                          29
+                                                                                                      ],
+                                                                                 "bodyToHeadProxy":  [
+                                                                                                         6.5357,
+                                                                                                         6.5357,
+                                                                                                         6.3793,
+                                                                                                         6.6207,
+                                                                                                         6.8214,
+                                                                                                         6.7586,
+                                                                                                         6.7857,
+                                                                                                         6.3448
+                                                                                                     ]
+                                                                             },
+                                                             "limits":  {
+                                                                            "minHeightRatio":  0.92,
+                                                                            "maxHeightRatio":  1.01,
+                                                                            "minPixelAreaRatio":  0.62,
+                                                                            "maxPixelAreaRatio":  0.90,
+                                                                            "maxFrameHeightSpread":  1.08,
+                                                                            "maxFrameAreaSpread":  1.13,
+                                                                            "minMedianRelativeBodyToHeadProxy":  0.82,
+                                                                            "minPerFrameRelativeBodyToHeadProxy":  0.68,
+                                                                            "maxMedianRelativeHeadProxyHeight":  1.18,
+                                                                            "lowProxyFrameThreshold":  0.80,
+                                                                            "maxLowProxyFrames":  1,
+                                                                            "maxDirectionalMedianBodyToHeadDelta":  0.08
+                                                                        }
+                                                         }
+                             },
+    "review":  {
+                   "status":  "approved",
+                   "reviewedBy":  "zh3zhou",
+                   "reviewedAt":  "2026-08-04T00:00:00Z",
+                   "requiresAnimationConsistency":  true,
+                   "directionalRepair":  {
+                                             "status":  "approved",
+                                             "requestedAt":  "2026-07-25",
+                                             "approvedAt":  "2026-08-04T00:00:00Z",
+                                             "method":  "framewise-horizontal-mirror-preserving-order",
+                                             "source":  "user-approved running-right row"
+                                         },
+                   "neutralIntegration":  {
+                                              "status":  "approved",
+                                              "approvedAt":  "2026-07-28T18:09:04.6745784Z",
+                                              "registeredHeight":  198
+                                          }
+               }
 }

@@ -1,6 +1,6 @@
 [package]
 name = "apulupie-desktop-host"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.6"
 description = "Windows 11 host for the unofficial Apulupie desktop companion"
 authors = ["Apulupie contributors"]
 edition = "2021"

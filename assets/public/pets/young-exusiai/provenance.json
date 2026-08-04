@@ -10,17 +10,20 @@
     }
   ],
   "createdAt": "2026-07-22",
-  "userApprovedAt": "2026-07-22T19:23:04.5563565Z",
+  "userApprovedAt": "2026-07-25T10:05:57.3652038Z",
   "sourceType": "original-redraw",
   "license": "CC-BY-NC-4.0",
-  "canonicalSpritesheetSha256": "49367d84b19a4ae76a1742aab3b76b301ec5d51355df45af90ec8378cc53ace3",
+  "canonicalSpritesheetSha256": "67f791df431e210e7d6bd54f822c6b1778424a2f0a611d1d54ba7cc059770c48",
   "privateReferencesCommitted": false,
   "qa": {
     "neutralDesignApproved": true,
     "standardRowsValidated": true,
     "directionHardGatesPassed": true,
     "completeRowRepairsOnly": true,
-    "hoverScaleRepairValidated": true
+    "hoverScaleRepairValidated": true,
+    "directionalScaleRepairValidated": true,
+    "directionalAnatomyComparedToIdleMaster": true,
+    "directionalAnimationUserApproved": true
   },
-  "notes": "Public visual-v3 redraw. The 2026-07-23 complete-row hover repair replaces an exaggerated scale-changing jump with an in-place acknowledgement that preserves the approved idle height and body scale. Direction rows were independently redrawn and visually approved as a continuous 16-direction cycle. Private references and rejected generations are not included. The art license covers only the contributor's own expression and does not grant rights in the underlying character or marks."
+  "notes": "Public visual-v3 redraw. The 2026-07-23 complete-row hover repair preserves the approved idle height and body scale. The 2026-07-25 directional rows are complete-row redraws from the approved idle proportion master instead of scaled legacy poses. Automated gates now compare both frame occupancy and an internal body-to-head proxy. Direction rows remain independently drawn because the hairstyle and cape are asymmetric. Private references and rejected generations are not included. The art license covers only the contributor's own expression and does not grant rights in the underlying character or marks."
 }

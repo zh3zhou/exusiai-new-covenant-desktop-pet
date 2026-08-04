@@ -12,6 +12,7 @@ import {
   presentationShouldLoop,
   PUBLIC_PET_ATLAS_URLS,
   releaseInactiveFrameTextures,
+  resolvePetStageScale,
 } from "./petAtlas";
 import { getFramePolicy } from "./state";
 import type { ActivityId, FormId } from "./types";
@@ -299,7 +300,7 @@ export function PetStage({
 
       const render = () => {
         const values = valuesRef.current;
-        const scale = Math.max(0.72, Math.min(host.clientWidth / 230, host.clientHeight / 230, 1.25));
+        const scale = resolvePetStageScale(host.clientWidth, host.clientHeight);
         activateAtlasForm(values.form);
         ensureAtlas(values.form);
         const atlas = atlasSources.get(values.form);

@@ -1,11 +1,11 @@
-# Release Pack: v1.0.0-rc.2
+# Release Pack: v1.0.0-rc.6
 
 ## Verdict
 
 - State: local release candidate preparation; not approved for public download.
-- Automatically verified: complete three-form v2 atlases, blind direction hard gates, public manifest/provenance/proportions, Codex/Web derivatives, dependency audit, full project gate, unsigned Windows installer, release hashes, SBOM, notices, and local release staging.
-- Primary blocker: Windows manual acceptance evidence is incomplete, especially the ten-minute Apulupie idle benchmark, clean install/Defender/SmartScreen record, 30-minute soak, and 200 bubble cycles.
-- Other blockers: Codex state and Web upload smoke, real standalone/Codex screenshots, clean first commit, valid GitHub/Gitee authentication, explicit public-action approval, and cross-host byte equality.
+- Automatically verified: complete three-form v2 atlases, direction and proportion hard gates, public manifest/provenance, Codex/Web derivatives, full project gate, RC6 clean installation, installed-host/native-window checks, unsigned Windows installer, release hashes, SBOM, notices, and local release staging.
+- Primary blocker: remaining manual acceptance evidence—SmartScreen observation, a captured RC6 30-minute soak and 200 bubble cycles, Codex state/direction smoke, and Web upload smoke.
+- Other blockers: final standalone/Codex screenshots, valid GitHub/Gitee authentication, explicit public-action approval, and cross-host byte equality.
 
 ## Public positioning
 
@@ -31,7 +31,7 @@ GitHub Actions may create only a draft Release. Gitee receives the exact bytes d
 
 ## Draft GitHub RC note
 
-### 阿噗噜派！ v1.0.0-rc.2
+### 阿噗噜派！ v1.0.0-rc.6
 
 This is the first public test candidate for the Windows desktop app and the three Codex v2 custom pets.
 
@@ -57,7 +57,7 @@ Please report the Windows version, display scale, reproduction steps, relevant l
 | --- | --- | --- | --- | --- |
 | Create public repository | GitHub | first reviewed `main` commit | exposes all tracked files | no |
 | Mirror repository | Gitee | same `main` commit | second public copy | no |
-| Create draft RC | GitHub | tag `v1.0.0-rc.2` and workflow artifacts | CI/public metadata | no |
+| Create draft RC | GitHub | tag `v1.0.0-rc.6` and workflow artifacts | CI/public metadata | no |
 | Publish RC | GitHub | verified draft attachments | unsigned executable becomes public | no |
 | Publish matching RC | Gitee | byte-identical GitHub attachments | second download surface | no |
 
