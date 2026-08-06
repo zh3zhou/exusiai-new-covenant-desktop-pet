@@ -35,7 +35,7 @@
     "build:windows:public": "pnpm verify:public && pnpm build:codex-pets && pnpm build:web-pets && node scripts/prune-stale-nsis.mjs && pnpm --filter @apulupie/desktop tauri:build && pnpm verify:release",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm test:scripts && pnpm -r --if-present test",
-    "test:scripts": "node --test scripts/bench-metrics.test.mjs scripts/config-security.test.mjs scripts/prune-stale-nsis.test.mjs scripts/public-preflight-utils.test.mjs scripts/release-sbom.test.mjs scripts/webp-utils.test.mjs",
+    "test:scripts": "node --test scripts/bench-metrics.test.mjs scripts/config-security.test.mjs scripts/creator-prompt-contract.test.mjs scripts/prune-stale-nsis.test.mjs scripts/public-preflight-utils.test.mjs scripts/release-sbom.test.mjs scripts/webp-utils.test.mjs",
     "test:unit": "pnpm --filter './packages/**' --if-present test",
     "test:renderer": "pnpm --filter @apulupie/desktop test",
     "test:contract": "pnpm --filter @apulupie/contracts test",

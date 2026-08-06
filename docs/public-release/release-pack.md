@@ -20,7 +20,9 @@ The recommended route is the Windows installer; CodexPet-only users can install 
 | `Apulupie-Windows-x64-Setup.exe` | Standalone Windows app | public build, Defender, SmartScreen note, install/uninstall smoke |
 | `Apulupie-Codex-Pets.zip` | Three Desktop/CLI v2 pets | atlas validation and Codex state smoke |
 | `Apulupie-Web-Pets.zip` | Three deterministic 9-row Web upload sheets and manifest | size limit and upload smoke |
-| `CREATE-YOUR-OWN-CODEX-PET.zh-CN.md` | Portable creator Prompt for `$hatch-pet`, GPT Image, other Agents, or manual workflows | documentation/link validation |
+| `CREATE-YOUR-OWN-CODEX-PET.zh-CN.md` | Self-contained Portable creator Prompt for `$hatch-pet`, GPT Image, other Agents, or manual workflows | prompt contract and documentation validation |
+| `QUICKSTART-HATCH-PET.zh-CN.md` | Short skill-first creator Prompt that defers workflow details to the installed `$hatch-pet` | prompt contract validation |
+| `CODEX-PET-ACCEPTANCE-CHECKLIST.zh-CN.md` | Evidence checklist separating generated, validated, and smoke-tested delivery states | prompt contract validation |
 | `SHA256SUMS.txt` | Download integrity | covers every release attachment |
 | `sbom.cdx.json` | pnpm and Cargo dependency inventory | release verifier |
 | `THIRD_PARTY_NOTICES.md` | dependency and rights notice | public preflight |

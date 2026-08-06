@@ -2,14 +2,20 @@ import { createHash, randomUUID } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { creatorPromptReleaseArtifacts, verifyCreatorPromptContract } from "./creator-prompt-contract.mjs";
 import { mergeSbomComponents, parseCargoLockComponents, parsePnpmLockComponents } from "./release-sbom.mjs";
 
 const releaseRoot = path.resolve("dist/release");
 const codexRoot = path.resolve("dist/codex-pets");
 const webRoot = path.resolve("dist/web-pets");
 const nsisRoot = path.resolve("apps/desktop/src-tauri/target/release/bundle/nsis");
-const creatorPromptSource = path.resolve("docs/prompts/create-codex-v2-pet.zh-CN.md");
+const creatorPromptSources = creatorPromptReleaseArtifacts.map((prompt) => ({
+  source: path.resolve(prompt.source),
+  target: prompt.target,
+}));
 const expectedSlugs = ["exusiai-new-covenant", "young-exusiai", "apulupie"];
+
+await verifyCreatorPromptContract();
 
 async function sha256(file) {
   return createHash("sha256").update(await readFile(file)).digest("hex");
@@ -21,7 +27,7 @@ async function ensureFile(file) {
 
 await ensureFile(path.join(codexRoot, "manifest.json"));
 await ensureFile(path.join(webRoot, "manifest.json"));
-await ensureFile(creatorPromptSource);
+for (const prompt of creatorPromptSources) await ensureFile(prompt.source);
 for (const slug of expectedSlugs) {
   await ensureFile(path.join(codexRoot, slug, "pet.json"));
   await ensureFile(path.join(codexRoot, slug, "spritesheet.webp"));
@@ -50,7 +56,7 @@ await copyFile(path.join(nsisRoot, nsisEntries[0].name), setupTarget);
 await Promise.all([
   copyFile("THIRD_PARTY_NOTICES.md", path.join(releaseRoot, "THIRD_PARTY_NOTICES.md")),
   copyFile("NOTICE", path.join(releaseRoot, "NOTICE")),
-  copyFile(creatorPromptSource, path.join(releaseRoot, "CREATE-YOUR-OWN-CODEX-PET.zh-CN.md")),
+  ...creatorPromptSources.map((prompt) => copyFile(prompt.source, path.join(releaseRoot, prompt.target))),
 ]);
 
 function createArchive(sourceDirectory, target, label) {

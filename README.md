@@ -53,7 +53,7 @@ GitHub Actions 生成的 RC6 安装包 SHA-256：
 EC2B9B6ED21AF61CAB8A1FC5B3BF3392C8C5672B83D334D6BF46F9F0B6F9FF73
 ```
 
-首发 EXE 未进行代码签名，Windows SmartScreen 可能提示未知发布者。下载后先将文件 SHA-256 与同一 Release 中的 `SHA256SUMS.txt` 对照，再运行安装程序。Release 还应包含 `Apulupie-Codex-Pets.zip`、`Apulupie-Web-Pets.zip`、`CREATE-YOUR-OWN-CODEX-PET.zh-CN.md`、`sbom.cdx.json` 和 `THIRD_PARTY_NOTICES.md`。
+首发 EXE 未进行代码签名，Windows SmartScreen 可能提示未知发布者。下载后先将文件 SHA-256 与同一 Release 中的 `SHA256SUMS.txt` 对照，再运行安装程序。Release 还应包含 `Apulupie-Codex-Pets.zip`、`Apulupie-Web-Pets.zip`、完整创建 Prompt、Hatch-Pet 快速入口、独立验收清单、`sbom.cdx.json` 和 `THIRD_PARTY_NOTICES.md`。
 
 Gitee 只镜像 GitHub 草稿 Release 已生成并校验过的附件，不在两个平台分别构建。只有 Gitee 给出稳定附件地址后，本 README 才会增加 EXE 直链；不使用第三方 GitHub 代理。
 
@@ -162,7 +162,9 @@ pnpm bench:idle
 
 ## 为其他角色创建类似项目
 
-- [创建任意角色的 Codex v2 宠物：可移植详细 Prompt](docs/prompts/create-codex-v2-pet.zh-CN.md)——优先使用 `$hatch-pet`，也说明 GPT Image、其他 Agent 与人工流程的替代步骤。
+- [Hatch-Pet 快速创建 Prompt](docs/prompts/create-codex-v2-pet-hatch.zh-CN.md)——推荐路径；让当前 Skill 负责流程、验证和安装，避免重复规则漂移。
+- [创建任意角色的 Codex v2 宠物：可移植完整 Prompt](docs/prompts/create-codex-v2-pet.zh-CN.md)——单文件分享版，也覆盖 GPT Image、其他 Agent 与人工流程。
+- [Codex v2 Pet 独立验收清单](docs/prompts/codex-v2-pet-acceptance-checklist.zh-CN.md)——区分素材完成、已验证和已安装烟测，要求逐项证据。
 - [完整桌面伴侣项目详细 Prompt](docs/prompts/create-desktop-companion.zh-CN.md)
 
 请替换角色和授权信息，不要把本项目的角色图集当作通用模板复制。
@@ -235,7 +237,7 @@ GitHub Actions RC6 installer SHA-256:
 EC2B9B6ED21AF61CAB8A1FC5B3BF3392C8C5672B83D334D6BF46F9F0B6F9FF73
 ```
 
-The first release is unsigned and may trigger SmartScreen. Compare the installer SHA-256 with `SHA256SUMS.txt` before running it. A Release also includes `Apulupie-Codex-Pets.zip`, `Apulupie-Web-Pets.zip`, the portable creator prompt, the CycloneDX SBOM, and third-party notices.
+The first release is unsigned and may trigger SmartScreen. Compare the installer SHA-256 with `SHA256SUMS.txt` before running it. A Release also includes `Apulupie-Codex-Pets.zip`, `Apulupie-Web-Pets.zip`, the self-contained creator prompt, the Hatch-Pet quick prompt, the evidence checklist, the CycloneDX SBOM, and third-party notices.
 
 Gitee receives the exact bytes downloaded from the verified GitHub draft Release; it is never rebuilt independently. A direct Gitee EXE URL will be documented only after the platform exposes a stable attachment URL. No third-party GitHub proxy is used.
 
@@ -310,7 +312,9 @@ Tag automation creates a **draft Release only**. A maintainer publishes manually
 
 ## Create another character companion
 
-- [Portable detailed Codex v2 character-pet prompt (Chinese)](docs/prompts/create-codex-v2-pet.zh-CN.md), with `$hatch-pet`, GPT Image, generic-Agent, and manual-workflow paths
+- [Short Hatch-Pet creator prompt (Chinese)](docs/prompts/create-codex-v2-pet-hatch.zh-CN.md), the recommended skill-first path
+- [Portable complete Codex v2 character-pet prompt (Chinese)](docs/prompts/create-codex-v2-pet.zh-CN.md), with GPT Image, generic-Agent, and manual-workflow fallbacks
+- [Evidence-based Codex v2 pet acceptance checklist (Chinese)](docs/prompts/codex-v2-pet-acceptance-checklist.zh-CN.md)
 - [Detailed full desktop companion prompt (Chinese)](docs/prompts/create-desktop-companion.zh-CN.md)
 
 Replace all character and permission facts. Do not copy this project's character sheets as a generic template.
