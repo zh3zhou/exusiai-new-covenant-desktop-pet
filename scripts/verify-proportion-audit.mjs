@@ -75,7 +75,9 @@ export function validateProportionAudit(audit) {
   for (const name of required) {
     if (!Number.isFinite(landmarks[name])) errors.push(`landmarks.${name} is required`);
   }
-  if (errors.length > 0 || !Number.isFinite(top) || !Number.isFinite(sole) || sole <= top) {
+  // A pending review must still block packaging, but it does not invalidate measurements.
+  if (required.some((name) => !Number.isFinite(landmarks[name]))
+    || !Number.isFinite(top) || !Number.isFinite(sole) || sole <= top) {
     return { ok: false, errors, warnings, metrics: null };
   }
 
@@ -355,6 +357,12 @@ function runSelfTest() {
   const passing = validateProportionAudit(fixture());
   if (!passing.ok) throw new Error(`valid fixture failed: ${passing.errors.join("; ")}`);
 
+  const unreviewed = validateProportionAudit(fixture({ review: { status: "pending" } }));
+  if (unreviewed.ok || unreviewed.metrics?.bodyHeight !== 160
+    || !unreviewed.errors.some((error) => error.includes("approved before public packaging"))) {
+    throw new Error("pending reviews must report geometry without approving the artwork");
+  }
+
   const longLegs = validateProportionAudit(fixture({
     landmarks: { chin: 55.6, crotch: 101, knee: 150, ankle: 174 },
   }));
@@ -521,6 +529,15 @@ function runSelfTest() {
     )
   ) {
     throw new Error("left/right directional anatomy divergence was not rejected");
+  }
+
+  const draft = validateProportionAudit({
+    ...asymmetricAdult,
+    review: { status: "pending", requiresAnimationConsistency: true },
+  });
+  if (draft.ok || !draft.errors.some((error) => error.includes("running-left/right median"))
+    || !draft.errors.some((error) => error.includes("review.reviewedBy"))) {
+    throw new Error("a missing review must not mask a directional anatomy regression");
   }
 
   process.stdout.write("proportion audit self-test: ok\n");
