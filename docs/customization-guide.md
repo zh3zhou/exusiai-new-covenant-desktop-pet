@@ -38,10 +38,21 @@ Agent 不应把未回答的问题悄悄变成实现决定。涉及相应模块�
 
 - 非跳跃站立帧脚底基线偏差不超过 2 px；总高度偏差不超过中立帧 3%。
 - 站立动作头身比偏离中立母版不超过 5%，大幅动作不超过 8%。
-- 光环、翼根、披风、叶片和帽子不能跨帧断开或跳位。
+- 光环、翼根、披风、果梗和叶片不能跨帧断开或跳位。
 - 动作首尾不能出现尺度、位置、亮度或轮廓突变。
 - 失败的格子必须重制完整动画行，不能把单独修补格拼进最终图集。
 - 本地应用、`assets/public/pets/` 和待安装 Codex 包必须由同一规范资产构建并记录对应哈希。
+
+### 避免“跑起来忽然变大” / Compare moving heads to idle
+
+不要拿以光环为上界的整格高度，或红发连通区域的外框，当作头高。合成后打开**最终 WebP**，用 192 × 208 的原始帧对照 `idle/00`，先看正常速度，再逐帧量两侧跑动：
+
+1. 记录发冠主体的顶部（排除光环、呆毛和侧马尾）、下巴末端、支撑靴底。使用相同的像素边缘定义，估读误差约 1 px。把每帧的 `[发冠至下巴的高度, 发冠至鞋底的投影高度]` 写入 `animationConsistency.headToSole`：`idle` 是一个数对，`runningRight` 和 `runningLeft` 各八对。
+2. `pnpm verify:public` 对带 `gaze-v1` 标记的人形检查每一帧的头高占比，既比常驻，也比上一帧（含末帧接首帧）。偏差超过 8% 就阻止打包。静态姿态另按 5% 人工复核；屈膝、侧脸遮挡时还要对照脸宽与肩宽，不要逐格自动放大或压腿。
+3. 另用 `python scripts/measure-directional-proportions.py --atlas <最终图集> --json-out work/hair-check.json` 复查不含光环的红发代理值。它只能筛查异常，不能替代下巴标记。执行 `python scripts/measure-directional-proportions.test.py` 可测试发色边界。工具需要 Pillow。
+4. 留意去背景后的碎片光翼、叶片、手指等小块。对比**合成前后**同一部位，检查 157.5° → 180° 和 337.5° → 0° 的接缝。不要统一删除小连通块，也不允许以单帧贴补掩盖错误。
+
+On the final WebP, record each pose as [crown-to-chin height, crown-to-sole height] in native pixels. Ignore the halo, wisps and ponytail. Verify all eight poses per direction against the standing master **and** the previous frame, including the loop seam. A hair mask alone cannot identify the chin. Check detached wing fragments before and after final compositing.
 
 ### Codex 客户端播放边界
 

@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { findUnignoredSensitiveDirectories } from "./public-preflight-utils.mjs";
+import { checkPetIdentity, findUnignoredSensitiveDirectories } from "./public-preflight-utils.mjs";
 
 const root = process.cwd();
 const expectedSlugs = new Set(["exusiai-new-covenant", "young-exusiai", "apulupie"]);
@@ -111,7 +112,10 @@ async function validatePublicPets() {
 
   const seen = new Set();
   for (const pet of manifest.pets ?? []) {
-    if (!expectedSlugs.has(pet.slug)) findings.push(`assets/public/pets/manifest.json: unknown slug '${pet.slug}'`);
+    if (!expectedSlugs.has(pet?.slug)) {
+      findings.push(`assets/public/pets/manifest.json: unknown slug '${pet?.slug}'`);
+      continue;
+    }
     if (seen.has(pet.slug)) findings.push(`assets/public/pets/manifest.json: duplicate slug '${pet.slug}'`);
     seen.add(pet.slug);
     if (pet.license !== "CC-BY-NC-4.0") {
@@ -129,6 +133,17 @@ async function validatePublicPets() {
     const provenance = await readFile(provenancePath, "utf8")
       .then((value) => JSON.parse(value))
       .catch(() => null);
+    const readJson = (name) => readFile(path.join(petDirectory, name), "utf8")
+      .then(JSON.parse).catch(() => null);
+    const [identity, audit, sheet] = await Promise.all([
+      readJson("pet.json"),
+      readJson("proportion-audit.json"),
+      readFile(path.join(petDirectory, "spritesheet.webp")).catch(() => null),
+    ]);
+    const digest = sheet ? createHash("sha256").update(sheet).digest("hex") : null;
+    for (const issue of checkPetIdentity(pet, identity, provenance, audit, digest)) {
+      findings.push(`${relative(petDirectory)}: ${issue}`);
+    }
     if (provenance) {
       if (provenance.license !== "CC-BY-NC-4.0") findings.push(`${relative(provenancePath)}: wrong license`);
       if (provenance.sourceType !== "original-redraw") findings.push(`${relative(provenancePath)}: sourceType must be original-redraw`);

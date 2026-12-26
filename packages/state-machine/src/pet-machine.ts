@@ -1,5 +1,7 @@
 import type { PetMachineEvent, PresenceMode } from "@apulupie/contracts";
-import { assign, setup } from "xstate";
+import { and, assign, or, setup, stateIn } from "xstate";
+
+const canPlay = or([stateIn({activity:"IDLE"}), stateIn({activity:"LISTENING"})]);
 
 export interface PetMachineContext {
   readonly formLocked: boolean;
@@ -16,6 +18,7 @@ export const petMachine = setup({
     events: {} as PetMachineEvent,
   },
   guards: {
+    isJumpNudge: ({ event }) => event.type === "presence.idle.nudge" && event.action === "jumping",
     canSelectAngel: ({ context, event }) =>
       event.type === "user.form.select" &&
       !context.formLocked &&
@@ -180,18 +183,38 @@ export const petMachine = setup({
             ],
           },
         },
-        SLEEPING: {},
+        SLEEPING: {
+          on: {
+            "user.pet.drag": {},
+            "user.dialogue.submit": {},
+            "user.activity.open": {},
+            "codex.turn.started": { actions: "rememberThinking" },
+            "codex.item.started": [
+              { guard: "isReviewItem", actions: "rememberReviewing" },
+              { actions: "rememberWorking" },
+            ],
+            "codex.approval.requested": { actions: "rememberWaitingInput" },
+            "codex.requestUserInput": { actions: "rememberWaitingInput" },
+            "codex.approval.resolved": { actions: "rememberThinking" },
+            "codex.turn.completed": [
+              { guard: "isCompletedTurn", actions: "rememberReadyUnread" },
+              { guard: "isFailedTurn", actions: "rememberBlocked" },
+            ],
+          },
+        },
       },
       on: {
         "user.dialogue.submit": { target: ".THINKING", actions: "rememberThinking" },
-        "user.activity.open": { target: ".IDLE", actions: "rememberIdle" },
+        "user.activity.open": {
+          guard: or([stateIn({ activity: "READY_UNREAD" }), stateIn({ activity: "BLOCKED" })]),
+          target: ".IDLE", actions: "rememberIdle",
+        },
         "user.pet.drag": [
           {
             guard: "isDragStart",
             target: ".DRAGGING",
             actions: "rememberDragDirection",
           },
-          { guard: "isDragEnd", target: ".IDLE" },
         ],
         "codex.turn.started": { target: ".THINKING", actions: "rememberThinking" },
         "codex.item.started": [
@@ -230,11 +253,18 @@ export const petMachine = setup({
     presence: {
       initial: "settled",
       states: {
+        petting: {},
+        sharing: {},
+        playing: {},
+        dozing: { on: { "user.pet.activate": "reacting" } },
         settled: {
           on: {
             "user.pet.hover.enter": "hovering",
             "user.pet.activate": "reacting",
-            "presence.idle.nudge": "reacting",
+            "presence.idle.nudge": [
+              { guard: "isJumpNudge", target: "hovering" },
+              { target: "reacting" },
+            ],
             "codex.turn.completed": {
               guard: "isCompletedTurn",
               target: "celebrating",
@@ -282,6 +312,24 @@ export const petMachine = setup({
       },
       on: {
         "user.presence.mode": { actions: "setPresenceMode" },
+        "user.pet.goodnight": { guard: and([canPlay, stateIn({focus:"idle"})]), target: ".dozing" },
+        "user.pet.ritual": [
+          {guard: and([canPlay, ({event}) => event.ritual === "petting"]), target: ".petting"},
+          {guard: and([canPlay, ({event}) => event.ritual === "sharing"]), target: ".sharing"},
+          {guard: and([canPlay, ({event}) => event.ritual === "playing"]), target: ".playing"},
+        ],
+        "renderer.presence.completed": { target: ".settled" },
+        "user.focus.start": { target: ".settled" },
+        "user.pet.hover.cancel": { target: ".settled" },
+        "user.pet.drag": { guard: "isDragStart", target: ".settled" },
+        "user.dialogue.submit": { target: ".settled" },
+        "user.form.select": { target: ".settled" },
+        "codex.turn.started": { target: ".settled" },
+        "codex.item.started": { target: ".settled" },
+        "codex.approval.requested": { target: ".settled" },
+        "codex.requestUserInput": { target: ".settled" },
+        "system.locked": { target: ".settled" },
+        "system.suspend": { target: ".settled" },
       },
     },
     focus: {

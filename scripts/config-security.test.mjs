@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { assertLocalFrontend, assertEmbeddedKeys } from "./embedded-frontend.mjs";
+
+test("rejects external and drive-letter Tauri frontends, including local Windows URLs", () => {
+  for (const value of ["C:/temp/dist", "D:\\temp\\dist", "//host/path", "/root", "http://localhost:1420", null, ""]) {
+    assert.throws(() => assertLocalFrontend(value), /relative/);
+  }
+  assert.doesNotThrow(() => assertLocalFrontend("../dist"));
+});
+
+test("requires a linked renderer and all three pet keys, not just an EXE", () => {
+  const slugs = ["alpha", "beta", "gamma"];
+  const html = '<script src="/assets/index-fresh.js"></script><link href="/assets/style.css">';
+  const keys = ["/index.html", "/assets/index-fresh.js", "/assets/style.css", ...slugs.map(s => "/pets/" + s + "/spritesheet.webp")];
+  const fixture = keys => Buffer.from(keys.join("\0"));
+  assert.doesNotThrow(() => assertEmbeddedKeys(fixture(keys), html, slugs));
+  for (const key of keys) {
+    assert.throws(() => assertEmbeddedKeys(fixture(keys.filter(k => k !== key)), html, slugs), /missing embedded asset key/);
+  }
+  assert.throws(() => assertEmbeddedKeys(fixture(keys), html.replace("fresh","newer"), slugs), /newer/);
+  assert.throws(() => assertEmbeddedKeys(fixture(keys), "<html></html>", slugs), /missing a local/);
+});
 
 function normalizeNewlines(source) {
   return source.replace(/\r\n?/g, "\n");

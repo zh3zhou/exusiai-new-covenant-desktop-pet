@@ -13,8 +13,11 @@ import type {
   ProviderSnapshot,
   RuntimeStatus,
 } from "../renderer/types";
+import type { WanderHost } from "../application/wander";
 
-export interface HostAdapter {
+export interface HostAdapter extends WanderHost {
+  /** Native window expansion can lag the initial render of the speech card. */
+  readonly nativeShell?: boolean;
   runtimeStatus(): Promise<RuntimeStatus>;
   providerSnapshot(): Promise<ProviderSnapshot>;
   saveProviderProfile(profile: ProviderProfile): Promise<ProviderSnapshot>;
@@ -31,6 +34,7 @@ export interface HostAdapter {
   showWhenReady(): Promise<void>;
   moveWindowBy(deltaX: number, deltaY: number): Promise<void>;
   hideWindow(): Promise<void>;
+  quit?(): Promise<void>;
   sendDialogue(request: DialogueRequest): Promise<unknown>;
   getForegroundContext(): Promise<ForegroundContextPreview>;
   releaseContext(consentId: string): Promise<void>;
@@ -105,6 +109,9 @@ const browserAdapter: HostAdapter = {
   async setDialogueOpen() {},
   async showWhenReady() {},
   async moveWindowBy() {},
+  async beginWander() { return 0; },
+  async stepWander() { return false; },
+  async cancelWander() {},
   async hideWindow() {},
   async sendDialogue() {
     return null;
@@ -119,6 +126,7 @@ const browserAdapter: HostAdapter = {
 };
 
 const tauriAdapter: HostAdapter = {
+  nativeShell: true,
   async runtimeStatus() {
     return tauriInvoke<RuntimeStatus>("get_runtime_status");
   },
@@ -164,8 +172,20 @@ const tauriAdapter: HostAdapter = {
   async moveWindowBy(deltaX, deltaY) {
     await tauriInvoke("move_window_by", { deltaX, deltaY });
   },
+  async beginWander(direction, speed) {
+    return tauriInvoke<number>("begin_wander", { direction, speed });
+  },
+  async stepWander(session) {
+    return tauriInvoke<boolean>("step_wander", { session });
+  },
+  async cancelWander(session) {
+    await tauriInvoke("cancel_wander", { session: session ?? null });
+  },
   async hideWindow() {
     await tauriInvoke("hide_window");
+  },
+  async quit() {
+    await tauriInvoke("quit_companion");
   },
   async sendDialogue(request) {
     return tauriInvoke<unknown>("send_dialogue", { request });

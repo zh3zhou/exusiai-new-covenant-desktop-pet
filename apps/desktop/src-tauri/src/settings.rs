@@ -9,8 +9,8 @@ use tauri::{
 
 pub const COMPACT_WIDTH: f64 = 260.0;
 pub const COMPACT_HEIGHT: f64 = 300.0;
-pub const DIALOGUE_WIDTH: f64 = 560.0;
-pub const DIALOGUE_HEIGHT: f64 = 340.0;
+pub const DIALOGUE_WIDTH: f64 = 604.0;
+pub const DIALOGUE_HEIGHT: f64 = 420.0;
 
 const SETTINGS_VERSION: u8 = 1;
 const SCREEN_MARGIN: i32 = 24;
@@ -118,6 +118,8 @@ pub struct WindowSettings {
     pub always_on_top: bool,
     pub click_through: bool,
     pub dialogue_open: bool,
+    // One expansion only. This may differ from the manual anchor after a walk.
+    pub compact_origin: Option<PhysicalPosition<i32>>,
     pub position: Option<SavedPosition>,
 }
 
@@ -131,6 +133,7 @@ pub struct WindowPositionSnapshot {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DialogueWindowLayout {
     pub open: bool,
+    compact_origin: Option<PhysicalPosition<i32>>,
     pub top_left: PhysicalPosition<i32>,
     pub size: PhysicalSize<u32>,
     pub scale_factor: f64,
@@ -150,6 +153,7 @@ impl Default for WindowSettings {
             always_on_top: true,
             click_through: false,
             dialogue_open: false,
+            compact_origin: None,
             position: None,
         }
     }
@@ -173,6 +177,7 @@ impl WindowSettings {
             always_on_top: persisted.always_on_top,
             click_through: false,
             dialogue_open: false,
+            compact_origin: None,
             position: persisted.position,
         })
     }
@@ -213,6 +218,8 @@ impl WindowSettings {
     ) {
         let compact = physical_size(COMPACT_WIDTH, COMPACT_HEIGHT, scale_factor);
         let compact_top_left = anchor_bottom_right(top_left, current_size, compact);
+        // A deliberate drag in the expanded window supersedes the old origin.
+        self.compact_origin = None;
         self.position = Some(SavedPosition {
             x: compact_top_left.x,
             y: compact_top_left.y,
@@ -221,7 +228,8 @@ impl WindowSettings {
 
     pub fn commit_dialogue_layout(&mut self, layout: DialogueWindowLayout) {
         self.dialogue_open = layout.open;
-        self.record_window_position(layout.top_left, layout.size, layout.scale_factor);
+        self.compact_origin = layout.compact_origin;
+        // Layout and autonomous movement do not change the user's placement anchor.
     }
 }
 
@@ -274,9 +282,34 @@ pub fn apply_initial_window(
     Ok(())
 }
 
+/// A monitor may have disappeared while the pet was hidden. Only move the
+/// window if it needs recovery; a normal restore must not turn a walk into a
+/// new manual placement. Use the actual size (compact or expanded).
+pub fn recover_window_position(window: &WebviewWindow) -> Result<bool, String> {
+    let Some(monitor) = window
+        .current_monitor()
+        .map_err(|error| error.to_string())?
+        .or_else(|| window.primary_monitor().ok().flatten())
+    else {
+        return Ok(false);
+    };
+    let area = monitor.work_area();
+    let position = window.outer_position().map_err(|error| error.to_string())?;
+    let size = window.outer_size().map_err(|error| error.to_string())?;
+    let target = clamp_to_work_area(position, size, area.position, area.size);
+    if target == position {
+        return Ok(false);
+    }
+    window
+        .set_position(target)
+        .map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 pub fn resize_dialogue_window(
     window: &WebviewWindow,
     open: bool,
+    compact_origin: Option<PhysicalPosition<i32>>,
 ) -> Result<DialogueWindowLayout, String> {
     let old_position = window.outer_position().map_err(|error| error.to_string())?;
     let old_size = window.outer_size().map_err(|error| error.to_string())?;
@@ -291,21 +324,23 @@ pub fn resize_dialogue_window(
         let area = monitor.work_area();
         (area.position, area.size)
     });
-    let layout = dialogue_layout(old_position, old_size, scale_factor, work_area, open);
+    let layout = dialogue_layout(
+        old_position,
+        old_size,
+        scale_factor,
+        work_area,
+        open,
+        compact_origin,
+    );
 
     window
-        .set_size(LogicalSize::new(
-            if open { DIALOGUE_WIDTH } else { COMPACT_WIDTH },
-            if open {
-                DIALOGUE_HEIGHT
-            } else {
-                COMPACT_HEIGHT
-            },
-        ))
+        .set_size(layout.size)
         .map_err(|error| error.to_string())?;
-    window
-        .set_position(layout.top_left)
-        .map_err(|error| error.to_string())?;
+    if let Err(error) = window.set_position(layout.top_left) {
+        // The caller commits the new layout only on success.
+        let _ = window.set_size(old_size);
+        return Err(error.to_string());
+    }
     Ok(layout)
 }
 
@@ -326,6 +361,7 @@ fn dialogue_layout(
     scale_factor: f64,
     work_area: Option<(PhysicalPosition<i32>, PhysicalSize<u32>)>,
     open: bool,
+    compact_origin: Option<PhysicalPosition<i32>>,
 ) -> DialogueWindowLayout {
     let (width, height) = if open {
         (DIALOGUE_WIDTH, DIALOGUE_HEIGHT)
@@ -333,12 +369,19 @@ fn dialogue_layout(
         (COMPACT_WIDTH, COMPACT_HEIGHT)
     };
     let size = physical_size(width, height, scale_factor);
-    let mut top_left = anchor_bottom_right(old_position, old_size, size);
+    // Clamping an expanded window at a monitor edge is not reversible from
+    // its bottom-right corner alone. Re-clamp the original point on close
+    // against today's work area, which may have changed while it was open.
+    let mut top_left = match (open, compact_origin) {
+        (false, Some(origin)) => origin,
+        _ => anchor_bottom_right(old_position, old_size, size),
+    };
     if let Some((work_position, work_size)) = work_area {
         top_left = clamp_to_work_area(top_left, size, work_position, work_size);
     }
     DialogueWindowLayout {
         open,
+        compact_origin: open.then_some(old_position),
         top_left,
         size,
         scale_factor,
@@ -447,7 +490,7 @@ mod tests {
 
     use super::{
         anchor_bottom_right, bottom_right_position, clamp_to_work_area, dialogue_layout,
-        migrate_legacy_config_directory, SavedPosition, WindowSettings,
+        migrate_legacy_config_directory, physical_size, SavedPosition, WindowSettings,
     };
 
     #[test]
@@ -477,9 +520,9 @@ mod tests {
             anchor_bottom_right(
                 PhysicalPosition::new(100, 200),
                 PhysicalSize::new(260, 300),
-                PhysicalSize::new(560, 340),
+                PhysicalSize::new(604, 420),
             ),
-            PhysicalPosition::new(-200, 160)
+            PhysicalPosition::new(-244, 80)
         );
     }
 
@@ -487,30 +530,121 @@ mod tests {
     fn dialogue_layout_round_trip_preserves_the_pet_anchor() {
         let compact_position = PhysicalPosition::new(1_636, 716);
         let compact_size = PhysicalSize::new(260, 300);
-        let expanded = dialogue_layout(compact_position, compact_size, 1.0, None, true);
+        let expanded = dialogue_layout(compact_position, compact_size, 1.0, None, true, None);
         assert!(expanded.open);
-        assert_eq!(expanded.top_left, PhysicalPosition::new(1_336, 676));
-        assert_eq!(expanded.size, PhysicalSize::new(560, 340));
+        assert_eq!(expanded.top_left, PhysicalPosition::new(1_292, 596));
+        assert_eq!(expanded.size, PhysicalSize::new(604, 420));
 
-        let compact = dialogue_layout(expanded.top_left, expanded.size, 1.0, None, false);
+        let compact = dialogue_layout(expanded.top_left, expanded.size, 1.0, None, false, None);
         assert!(!compact.open);
         assert_eq!(compact.top_left, compact_position);
         assert_eq!(compact.size, compact_size);
     }
 
     #[test]
-    fn committing_dialogue_layout_updates_state_without_window_access() {
+    fn dialogue_restores_clamped_edges_without_changing_the_walk_anchor() {
+        let work_origin = PhysicalPosition::new(-1_920, -320);
+        let work = Some((work_origin, PhysicalSize::new(1_920, 1_040)));
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            let mut settings = WindowSettings::default();
+            let size = physical_size(260.0, 300.0, scale);
+            let origin = PhysicalPosition::new(-1_896, -296);
+            let anchor = PhysicalPosition::new(origin.x + 60, origin.y);
+            settings.record_window_position(anchor, size, scale);
+            let manual = settings.position;
+            let open = dialogue_layout(origin, size, scale, work, true, None);
+            assert_eq!(open.top_left, work_origin);
+            assert_eq!(open.size, physical_size(604.0, 420.0, scale));
+            settings.commit_dialogue_layout(open);
+            let close = dialogue_layout(
+                open.top_left,
+                open.size,
+                scale,
+                work,
+                false,
+                settings.compact_origin,
+            );
+            assert_eq!(close.top_left, origin);
+            assert_eq!(close.size, size);
+            settings.commit_dialogue_layout(close);
+            assert_eq!(settings.position, manual);
+            assert_eq!(settings.compact_origin, None);
+        }
+    }
+
+    #[test]
+    fn dialogue_drag_uses_the_new_bottom_right_corner_instead_of_the_old_origin() {
         let mut settings = WindowSettings::default();
+        let work = Some((PhysicalPosition::new(0, 0), PhysicalSize::new(1_920, 1_040)));
+        let open = dialogue_layout(
+            PhysicalPosition::new(24, 24),
+            PhysicalSize::new(390, 450),
+            1.5,
+            work,
+            true,
+            None,
+        );
+        settings.commit_dialogue_layout(open);
+        let dragged = PhysicalPosition::new(250, 100);
+        settings.record_window_position(dragged, open.size, 1.5);
+        let close = dialogue_layout(
+            dragged,
+            open.size,
+            1.5,
+            work,
+            false,
+            settings.compact_origin,
+        );
+        assert_eq!(close.top_left, PhysicalPosition::new(766, 280));
+        assert_eq!(settings.position, Some(SavedPosition { x: 766, y: 280 }));
+    }
+
+    #[test]
+    fn dialogue_rechecks_the_work_area_and_dpi_after_a_display_change() {
+        let close = dialogue_layout(
+            PhysicalPosition::new(-1_920, -320),
+            PhysicalSize::new(604, 420),
+            1.25,
+            Some((PhysicalPosition::new(0, 40), PhysicalSize::new(1_280, 680))),
+            false,
+            Some(PhysicalPosition::new(-1_896, -296)),
+        );
+        assert_eq!(close.top_left, PhysicalPosition::new(0, 40));
+        assert_eq!(close.size, PhysicalSize::new(325, 375));
+    }
+
+    #[test]
+    fn restore_preserves_visible_positions_and_handles_small_work_areas() {
+        let origin = PhysicalPosition::new(-1_280, 32);
+        let location = PhysicalPosition::new(-1_100, 100);
+        let size = PhysicalSize::new(604, 420);
+        assert_eq!(
+            clamp_to_work_area(location, size, origin, PhysicalSize::new(1_280, 720)),
+            location
+        );
+        assert_eq!(
+            clamp_to_work_area(location, size, origin, PhysicalSize::new(590, 410)),
+            origin
+        );
+    }
+
+    #[test]
+    fn committing_dialogue_layout_preserves_the_manual_anchor() {
+        let mut settings = WindowSettings {
+            position: Some(SavedPosition { x: 80, y: 90 }),
+            ..WindowSettings::default()
+        };
         let layout = dialogue_layout(
             PhysicalPosition::new(100, 100),
             PhysicalSize::new(260, 300),
             1.0,
             None,
             true,
+            None,
         );
         settings.commit_dialogue_layout(layout);
         assert!(settings.dialogue_open);
-        assert_eq!(settings.position, Some(SavedPosition { x: 100, y: 100 }));
+        assert_eq!(settings.position, Some(SavedPosition { x: 80, y: 90 }));
     }
 
     #[test]
@@ -518,11 +652,11 @@ mod tests {
         assert_eq!(
             clamp_to_work_area(
                 PhysicalPosition::new(-2_400, 2_000),
-                PhysicalSize::new(560, 340),
+                PhysicalSize::new(604, 420),
                 PhysicalPosition::new(-1_920, 0),
                 PhysicalSize::new(1_920, 1_040),
             ),
-            PhysicalPosition::new(-1_920, 700)
+            PhysicalPosition::new(-1_920, 620)
         );
     }
 
@@ -543,8 +677,8 @@ mod tests {
     fn expanded_position_is_stored_as_compact_equivalent() {
         let mut settings = WindowSettings::default();
         settings.record_window_position(
-            PhysicalPosition::new(1_336, 676),
-            PhysicalSize::new(560, 340),
+            PhysicalPosition::new(1_292, 596),
+            PhysicalSize::new(604, 420),
             1.0,
         );
         assert_eq!(settings.position, Some(SavedPosition { x: 1_636, y: 716 }));

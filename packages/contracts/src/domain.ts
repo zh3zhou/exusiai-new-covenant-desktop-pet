@@ -45,7 +45,9 @@ export type ActivityState = (typeof ACTIVITY_STATES)[number];
 export const PRESENCE_MODES = ["quiet", "balanced", "lively"] as const;
 export type PresenceMode = (typeof PRESENCE_MODES)[number];
 
-export const PRESENCE_STATES = ["settled", "hovering", "reacting", "celebrating"] as const;
+export const RITUALS = ["petting", "sharing", "playing"] as const;
+export type Ritual = (typeof RITUALS)[number];
+export const PRESENCE_STATES = ["settled", "hovering", "reacting", "celebrating", "dozing", ...RITUALS] as const;
 export type PresenceState = (typeof PRESENCE_STATES)[number];
 
 export const FOCUS_PHASES = ["idle", "focusing", "break", "paused", "completed"] as const;
@@ -86,10 +88,12 @@ export type PetMachineEvent =
   | { readonly type: "user.dialogue.submit"; readonly text: string }
   | { readonly type: "user.activity.open" }
   | { readonly type: "user.pet.activate" }
+  | { readonly type: "user.pet.ritual"; readonly ritual: Ritual }
+  | { readonly type: "user.pet.goodnight" }
   | { readonly type: "user.pet.hover.enter" }
   | { readonly type: "user.pet.hover.cancel" }
   | { readonly type: "user.presence.mode"; readonly mode: PresenceMode }
-  | { readonly type: "presence.idle.nudge" }
+  | { readonly type: "presence.idle.nudge"; readonly action?: "waving" | "jumping" }
   | { readonly type: "renderer.presence.completed" }
   | { readonly type: "user.focus.start" }
   | { readonly type: "user.focus.pause" }

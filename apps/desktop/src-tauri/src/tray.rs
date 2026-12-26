@@ -3,20 +3,47 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow};
 
-use crate::commands::{set_dialogue_window_state, AppState};
+use crate::commands::{
+    record_manual_position, set_always_on_top, set_click_through, set_dialogue_window_state,
+    AppState,
+};
 use crate::events::{TrayAction, TRAY_EVENT_NAME};
-use crate::settings::capture_window_position;
+use crate::settings::recover_window_position;
+use crate::window_motion::cancel_for_window;
+
+struct TrayChecks {
+    always_on_top: CheckMenuItem<tauri::Wry>,
+    click_through: CheckMenuItem<tauri::Wry>,
+}
+
+fn window_flags(state: &AppState) -> (bool, bool) {
+    let settings = state
+        .window_settings
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    (settings.always_on_top, settings.click_through)
+}
+
+fn sync_window_checks(app: &AppHandle) {
+    let (Some(items), Some(state)) = (app.try_state::<TrayChecks>(), app.try_state::<AppState>())
+    else {
+        return;
+    };
+    let (on_top, passthrough) = window_flags(&state);
+    // Menu operations may re-enter the main loop. Never hold a settings lock.
+    let _ = items.always_on_top.set_checked(on_top);
+    let _ = items.click_through.set_checked(passthrough);
+}
+
+pub(crate) fn publish_window_change(app: &AppHandle, event: TrayAction) {
+    sync_window_checks(app);
+    let _ = app.emit(TRAY_EVENT_NAME, event);
+}
 
 pub fn install(app: &mut App) -> tauri::Result<()> {
     let (initial_always_on_top, initial_click_through) = app
         .try_state::<AppState>()
-        .map(|state| {
-            let settings = state
-                .window_settings
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            (settings.always_on_top, settings.click_through)
-        })
+        .map(|state| window_flags(&state))
         .unwrap_or((true, false));
 
     let open_dialogue = MenuItem::with_id(app, "open-dialogue", "打开对话", true, None::<&str>)?;
@@ -59,69 +86,40 @@ pub fn install(app: &mut App) -> tauri::Result<()> {
         ],
     )?;
 
-    let always_on_top_item = always_on_top.clone();
-    let click_through_item = click_through.clone();
+    app.manage(TrayChecks {
+        always_on_top,
+        click_through,
+    });
     TrayIconBuilder::with_id("main-tray")
-        .icon(original_placeholder_icon())
-        .tooltip("蕾缪乐 Codex Companion")
+        .icon(tray_icon(app.default_window_icon()))
+        .tooltip("阿噗噜派！ · 小乐")
         .menu(&menu)
         .show_menu_on_left_click(true)
         .on_menu_event(move |app, event| {
             let Some(window) = app.get_webview_window("main") else {
                 return;
             };
+            cancel_for_window(&window);
             match event.id().as_ref() {
-                "open-dialogue" => {
-                    open_dialogue_from_tray(app, &window, &click_through_item);
-                }
-                "restore" => {
-                    restore_from_tray(app, &window, &click_through_item);
-                }
+                "open-dialogue" => restore_window(app, &window, true),
+                "restore" => restore_window(app, &window, false),
                 "form-angel" => emit_form(app, "new-covenant-angel"),
                 "form-child" => emit_form(app, "child-remiel"),
                 "form-apple" => emit_form(app, "apple-remiel"),
                 "toggle-lock" => {
                     let _ = app.emit(TRAY_EVENT_NAME, TrayAction::ToggleFormLock);
                 }
-                "always-on-top" => {
+                "always-on-top" | "click-through" => {
                     if let Some(state) = app.try_state::<AppState>() {
-                        let enabled = !state
-                            .window_settings
-                            .lock()
-                            .unwrap_or_else(|poisoned| poisoned.into_inner())
-                            .always_on_top;
-                        if window.set_always_on_top(enabled).is_ok() {
-                            let snapshot = {
-                                let mut settings = state
-                                    .window_settings
-                                    .lock()
-                                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                                settings.set_always_on_top(enabled);
-                                settings.clone()
-                            };
-                            let _ = snapshot.persist(app);
-                            let _ = always_on_top_item.set_checked(enabled);
-                            let _ = app
-                                .emit(TRAY_EVENT_NAME, TrayAction::AlwaysOnTopChanged { enabled });
-                        }
-                    }
-                }
-                "click-through" => {
-                    if let Some(state) = app.try_state::<AppState>() {
-                        let enabled = !state
-                            .window_settings
-                            .lock()
-                            .unwrap_or_else(|poisoned| poisoned.into_inner())
-                            .click_through;
-                        if window.set_ignore_cursor_events(enabled).is_ok() {
-                            state
-                                .window_settings
-                                .lock()
-                                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                                .set_click_through(enabled);
-                            let _ = click_through_item.set_checked(enabled);
-                            let _ = app
-                                .emit(TRAY_EVENT_NAME, TrayAction::ClickThroughChanged { enabled });
+                        let (on_top, passthrough) = window_flags(&state);
+                        let result = if event.id().as_ref() == "always-on-top" {
+                            set_always_on_top(!on_top, window.clone(), state)
+                        } else {
+                            set_click_through(!passthrough, window.clone(), state)
+                        };
+                        if result.is_err() {
+                            // Windows toggles a check item before dispatching the menu event.
+                            sync_window_checks(app);
                         }
                     }
                 }
@@ -144,76 +142,45 @@ fn emit_form(app: &AppHandle, form: &'static str) {
     let _ = app.emit(TRAY_EVENT_NAME, TrayAction::SelectForm { form });
 }
 
-fn open_dialogue_from_tray(
-    app: &AppHandle,
-    window: &WebviewWindow,
-    click_through_item: &CheckMenuItem<tauri::Wry>,
-) {
+pub(crate) fn restore_window(app: &AppHandle, window: &WebviewWindow, open_dialogue: bool) {
+    cancel_for_window(window);
     if let Some(state) = app.try_state::<AppState>() {
-        let _ = window.set_ignore_cursor_events(false);
-        state
-            .window_settings
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .set_click_through(false);
-        let _ = click_through_item.set_checked(false);
-        if set_dialogue_window_state(window, &state, true).is_err() {
-            return;
-        }
+        let _ = set_click_through(false, window.clone(), state);
     }
+    if let Ok(true) = recover_window_position(window) {
+        record_manual_position(window);
+    }
+    let opened = open_dialogue
+        && app
+            .try_state::<AppState>()
+            .is_some_and(|state| set_dialogue_window_state(window, &state, true).is_ok());
+    // A resize failure must not strand a hidden window.
     let _ = window.show();
     let _ = window.set_focus();
-    let _ = app.emit(
-        TRAY_EVENT_NAME,
-        TrayAction::ClickThroughChanged { enabled: false },
-    );
-    let _ = app.emit(TRAY_EVENT_NAME, TrayAction::OpenDialogue);
-}
-
-fn restore_from_tray(
-    app: &AppHandle,
-    window: &WebviewWindow,
-    click_through_item: &CheckMenuItem<tauri::Wry>,
-) {
-    let _ = window.set_ignore_cursor_events(false);
-    if let Some(state) = app.try_state::<AppState>() {
-        state
-            .window_settings
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .set_click_through(false);
+    if opened {
+        let _ = app.emit(TRAY_EVENT_NAME, TrayAction::OpenDialogue);
     }
-    let _ = click_through_item.set_checked(false);
-    let _ = window.show();
-    let _ = window.set_focus();
-    let _ = app.emit(
-        TRAY_EVENT_NAME,
-        TrayAction::ClickThroughChanged { enabled: false },
-    );
 }
 
 pub fn persist_window_state(app: &AppHandle, window: &WebviewWindow) {
+    cancel_for_window(window);
     if let Some(state) = app.try_state::<AppState>() {
-        let captured = capture_window_position(window);
         let snapshot = {
-            let mut settings = state
+            let settings = state
                 .window_settings
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if let Some(captured) = captured {
-                settings.record_window_position(
-                    captured.top_left,
-                    captured.size,
-                    captured.scale_factor,
-                );
-            }
             settings.clone()
         };
         let _ = snapshot.persist(app);
     }
 }
 
-fn original_placeholder_icon() -> Image<'static> {
+fn tray_icon<'a>(packaged: Option<&Image<'a>>) -> Image<'a> {
+    if let Some(icon) = packaged {
+        return icon.clone();
+    }
+    // Retain a visible fallback for development builds without a packaged icon.
     let size = 16_u32;
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
@@ -237,11 +204,18 @@ fn original_placeholder_icon() -> Image<'static> {
 
 #[cfg(test)]
 mod tests {
-    use super::original_placeholder_icon;
+    use super::{tray_icon, Image};
 
     #[test]
-    fn tray_icon_is_an_original_rgba_placeholder() {
-        let icon = original_placeholder_icon();
+    fn tray_prefers_the_packaged_application_icon() {
+        let packaged = Image::new_owned(vec![24, 32, 40, 255], 1, 1);
+        let icon = tray_icon(Some(&packaged));
+        assert_eq!(icon.rgba(), packaged.rgba());
+    }
+
+    #[test]
+    fn tray_still_has_a_visible_icon_without_packaged_artwork() {
+        let icon = tray_icon(None);
         assert_eq!(icon.width(), 16);
         assert_eq!(icon.height(), 16);
         assert_eq!(icon.rgba().len(), 16 * 16 * 4);

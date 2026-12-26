@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { supportsGazeArt } from "./artEdition";
 import {
   activityToClip,
+  frameForSpec,
   frameForPresentation,
   presentationToClip,
   presentationShouldLoop,
@@ -11,6 +13,15 @@ import {
 } from "./petAtlas";
 
 describe("public v2 pet atlas mapping", () => {
+  it("uses the performed row and its timeline-to-atlas order, including held poses", () => {
+    const spec = {
+      clip: "review", loop: false, frameDurationsMs: [100, 120, 180, 100], frameOrder: [2, 4, 4, 1],
+    } as const;
+    expect(frameForSpec(spec, 0)).toMatchObject({ x: 2 * 192, y: 8 * 208 });
+    expect(frameForSpec(spec, 2)).toEqual(frameForSpec(spec, 1));
+    expect(frameForSpec(spec, 3)).toMatchObject({ x: 192, y: 8 * 208 });
+  });
+
   it("maps application-owned activity to the animation whitelist", () => {
     expect(activityToClip("WORKING")).toBe("running");
     expect(activityToClip("WAITING_INPUT")).toBe("waiting");
@@ -64,7 +75,20 @@ describe("public v2 pet atlas mapping", () => {
     expect(frameForActivity("DRAGGING", 0, false, "left")).toMatchObject({ y: 416 });
   });
 
-  it("maps every form to its public visual-v3 package", () => {
+  it("enables gaze only for a complete, hash-pinned set, never a legacy turnaround", () => {
+    const pets = ["young-exusiai", "apulupie", "exusiai-new-covenant"].map((slug) => ({
+      slug, directionMode: "gaze-v1", sha256: "4e".repeat(32),
+    }));
+    expect(supportsGazeArt({ pets })).toBe(true);
+    for (const data of [undefined, {}, { pets: {} }, { pets: [] }, { pets: pets.slice(0, 2) },
+      { pets: [pets[0], pets[0], pets[1]] }, { pets: [null, ...pets.slice(1)] },
+      { pets: [{ ...pets[0], directionMode: undefined }, ...pets.slice(1)] },
+      { pets: [{ ...pets[0], sha256: "abc" }, ...pets.slice(1)] }]) {
+      expect(supportsGazeArt(data)).toBe(false);
+    }
+  });
+
+  it("maps every form to its public v2 package", () => {
     expect(Object.values(PUBLIC_PET_ATLAS_URLS)).toEqual([
       "/pets/exusiai-new-covenant/spritesheet.webp",
       "/pets/young-exusiai/spritesheet.webp",

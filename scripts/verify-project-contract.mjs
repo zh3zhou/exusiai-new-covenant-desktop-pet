@@ -1,4 +1,5 @@
 import { access, readFile } from "node:fs/promises";
+import { assertLocalFrontend } from "./embedded-frontend.mjs";
 
 const required = [
   "AGENTS.md",
@@ -23,6 +24,7 @@ for (const invariant of ["state machine is the sole authority", "Windows Credent
 }
 
 const tauriConfig = JSON.parse(await readFile("apps/desktop/src-tauri/tauri.conf.json", "utf8"));
+assertLocalFrontend(tauriConfig.build?.frontendDist);
 const mainWindow = tauriConfig.app?.windows?.find((window) => window.label === "main");
 if (
   !mainWindow
@@ -52,8 +54,14 @@ for (const [path, source] of [
     throw new Error(`${path} must not hold window_settings while resizing the native window.`);
   }
 }
-if (!nativeLib.includes("window_settings.try_lock()")) {
-  throw new Error("WindowEvent::Moved must use a non-blocking window_settings observation lock.");
+// The manual anchor is now recorded explicitly after manual movement. A raw
+// Moved observer cannot distinguish delayed autonomous moves from manual ones.
+if (nativeLib.includes("WindowEvent::Moved")) {
+  throw new Error("Raw WindowEvent::Moved must not persist or lock the manual placement anchor.");
+}
+if (!nativeCommands.includes("record_manual_position(window)")
+  || !nativeCommands.includes("window_motion::on_gui(window")) {
+  throw new Error("Manual movement must use the GUI queue and explicitly record its placement anchor.");
 }
 
 console.log("Project contract: OK");

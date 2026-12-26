@@ -8,8 +8,8 @@ import {
   type PresenceState,
 } from "@apulupie/contracts";
 import { petMachine } from "@apulupie/state-machine";
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-import { createActor } from "xstate";
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createActor, getInitialSnapshot, getNextSnapshot } from "xstate";
 
 interface InitialPetPreferences {
   form?: PetForm;
@@ -17,14 +17,25 @@ interface InitialPetPreferences {
   presenceMode?: PresenceMode;
 }
 
-// The companion has one app-wide state authority. Keeping the actor at module
-// scope also avoids React StrictMode's development-only effect cleanup from
-// permanently stopping an actor that cannot be restarted.
-const petActor = createActor(petMachine);
-petActor.start();
+// Resolve the same legal events as a manual selection, before either decoder
+// sees a form. No actor starts or subscribes during React's render phase.
+function restoredActor(initial: InitialPetPreferences) {
+  let snapshot = getInitialSnapshot(petMachine);
+  if (initial.form) {
+    snapshot = getNextSnapshot(petMachine, snapshot, { type: "user.form.select", form: initial.form });
+  }
+  if (initial.formLocked) {
+    snapshot = getNextSnapshot(petMachine, snapshot, { type: "user.form.lock", locked: true });
+  }
+  if (initial.presenceMode) {
+    snapshot = getNextSnapshot(petMachine, snapshot, { type: "user.presence.mode", mode: initial.presenceMode });
+  }
+  return createActor(petMachine, { snapshot });
+}
 
 export function usePetMachine(initial: InitialPetPreferences) {
-  const actor = useMemo(() => petActor, []);
+  const [actor] = useState(() => restoredActor(initial));
+  const lease = useRef(0);
   const subscribe = useCallback(
     (notify: () => void) => {
       const subscription = actor.subscribe(notify);
@@ -35,18 +46,18 @@ export function usePetMachine(initial: InitialPetPreferences) {
   const getSnapshot = useCallback(() => actor.getSnapshot(), [actor]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const ticket = ++lease.current;
+    actor.start();
     actor.send({ type: "renderer.animation.completed" });
-    if (initial.form && initial.form !== "new-covenant-angel") {
-      actor.send({ type: "user.form.select", form: initial.form });
-    }
-    if (initial.formLocked) {
-      actor.send({ type: "user.form.lock", locked: true });
-    }
-    if (initial.presenceMode) {
-      actor.send({ type: "user.presence.mode", mode: initial.presenceMode });
-    }
-  }, [actor, initial.form, initial.formLocked, initial.presenceMode]);
+    return () => {
+      // StrictMode immediately re-acquires the same lease. A real unmount
+      // stops the actor and never carries a form lock into a different app.
+      queueMicrotask(() => {
+        if (ticket === lease.current) actor.stop();
+      });
+    };
+  }, [actor]);
 
   const value = snapshot.value as {
     form: FormState;

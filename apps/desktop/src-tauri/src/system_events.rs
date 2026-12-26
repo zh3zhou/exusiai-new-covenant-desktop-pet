@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use windows_sys::Win32::System::StationsAndDesktops::{
     CloseDesktop, OpenInputDesktop, SwitchDesktop, DESKTOP_SWITCHDESKTOP,
 };
@@ -25,6 +25,9 @@ pub fn install(app: AppHandle) {
             previous_tick = now;
 
             for event in inferred_power_events(elapsed) {
+                if let Some(window) = app.get_webview_window("main") {
+                    crate::window_motion::cancel_for_window(&window);
+                }
                 if app.emit(DOMAIN_EVENT_NAME, event).is_err() {
                     return;
                 }
@@ -32,6 +35,9 @@ pub fn install(app: AppHandle) {
 
             let locked = workstation_is_locked();
             if locked != previous_lock_state {
+                if let Some(window) = app.get_webview_window("main") {
+                    crate::window_motion::cancel_for_window(&window);
+                }
                 let event = if locked {
                     DomainEvent::SystemLocked
                 } else {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure a repeatable head/body proxy for directional humanoid rows.
+"""Measure a repeatable, halo-independent hair/body proxy for humanoid rows.
 
 The public proportion audit records exact landmarks for the approved neutral
 frame. Directional poses bend the joints, so their visible bounding-box height
@@ -59,10 +59,23 @@ def bounds(component: list[int], width: int) -> tuple[int, int, int, int]:
     return min(xs), min(ys), max(xs) + 1, max(ys) + 1
 
 
+def hair_pixel(red: int, green: int, blue: int, alpha: int) -> bool:
+    # The golden collar and shaded cheeks connect to the bangs at a 1.22 R/G
+    # ratio. Reject those, transparent resampling fringes and dark outlines.
+    return alpha >= 128 and red >= 95 and red >= green * 1.55 and red >= blue * 1.5
+
+
+def supported_range(counts: list[int]) -> tuple[int, int]:
+    rows = [y for y, count in enumerate(counts) if count >= 4]
+    if not rows:
+        raise ValueError("no sufficiently broad scanline")
+    return rows[0], rows[-1] + 1
+
+
 def measure_frame(frame: Image.Image) -> dict[str, float | int | list[int]]:
     rgba = frame.convert("RGBA")
     pixels = list(rgba.get_flattened_data())
-    alpha_mask = [pixel[3] > 0 for pixel in pixels]
+    alpha_mask = [pixel[3] >= 128 for pixel in pixels]
     components = connected_components(alpha_mask, CELL_WIDTH, CELL_HEIGHT)
     if not components:
         raise ValueError("frame is empty")
@@ -80,7 +93,7 @@ def measure_frame(frame: Image.Image) -> dict[str, float | int | list[int]]:
         y = index // CELL_WIDTH
         if y >= upper_limit:
             continue
-        if red >= 95 and red >= green * 1.22 and red >= blue * 1.16:
+        if hair_pixel(red, green, blue, alpha):
             hair_mask[index] = True
 
     hair_components = [
@@ -91,7 +104,15 @@ def measure_frame(frame: Image.Image) -> dict[str, float | int | list[int]]:
     if not hair_components:
         raise ValueError("could not isolate the upper red/orange hair component")
     hair_component = max(hair_components, key=len)
-    hair_bounds = bounds(hair_component, CELL_WIDTH)
+    hair_left, _, hair_right, _ = bounds(hair_component, CELL_WIDTH)
+    counts = [0] * CELL_HEIGHT
+    for idx in hair_component:
+        counts[idx // CELL_WIDTH] += 1
+    top, last = supported_range(counts)
+    hair_bounds = hair_left, top, hair_right, last
+    # Compare crown to supporting foot even when one halo touches a hair
+    # spike and the other is detached. A running pose still reads shorter.
+    body_height = bottom - top
     head_proxy_height = hair_bounds[3] - hair_bounds[1]
     if head_proxy_height <= 0:
         raise ValueError("head proxy height is zero")
@@ -155,7 +176,7 @@ def main() -> None:
 
     result = {
         "schemaVersion": 1,
-        "method": "largest-body-component-and-upper-red-hair-proxy",
+        "method": "opaque-crown-to-sole-and-saturated-hair-v2",
         "atlas": str(atlas_path),
         "reference": reference,
         "directional": directional,

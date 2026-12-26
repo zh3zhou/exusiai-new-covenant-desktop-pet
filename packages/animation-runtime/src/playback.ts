@@ -2,6 +2,8 @@ import type { AnimationClip, StandardAnimationClip } from "./atlas";
 
 export interface AnimationClipSpec {
   readonly clip: AnimationClip;
+  /** Desktop exposure sheet. Absent for the canonical 1:1 Codex timeline. */
+  readonly frameOrder?: readonly number[];
   readonly frameDurationsMs: readonly number[];
   readonly loop: boolean;
 }

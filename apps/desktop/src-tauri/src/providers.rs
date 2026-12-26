@@ -447,10 +447,8 @@ impl ProviderManager {
             ProviderKind::OpenaiResponses | ProviderKind::OpenaiCompatible => {
                 let model_id = match preferred_model {
                     Some(model) => model,
-                    None => list_remote_models(&profile)?
-                        .into_iter()
-                        .next()
-                        .map(|model| model.id)
+                    None => selected_model(&settings.routing, &list_remote_models(&profile)?)
+                        .map(|model| model.id.clone())
                         .ok_or_else(|| "provider reported no usable model".to_string())?,
                 };
                 let protocol = match profile.protocol {
@@ -908,6 +906,22 @@ mod tests {
             model_for_form(&routing, PetForm::AppleRemiel).as_deref(),
             Some("default-model")
         );
+    }
+
+    #[test]
+    fn service_default_beats_alphabetical_order_for_unmapped_forms() {
+        let routing = DialogueRouting {
+            active_profile_id: "custom".into(),
+            default_model_id: None,
+            form_model_overrides: HashMap::from([(PetForm::ChildRemiel, "a".into())]),
+        };
+        let models = ["a", "b"].map(|id| super::ModelOption {
+            id: id.into(),
+            label: id.into(),
+            is_default: id == "b",
+        });
+        assert_eq!(model_for_form(&routing, PetForm::AppleRemiel), None);
+        assert_eq!(super::selected_model(&routing, &models).unwrap().id, "b");
     }
 
     #[test]

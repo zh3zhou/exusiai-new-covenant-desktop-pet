@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("pixi.js", () => ({
@@ -23,6 +23,155 @@ afterEach(() => {
 });
 
 describe("PetStage startup recovery", () => {
+  it("completes only after the loaded fallback actually plays its terminal frame", async () => {
+    vi.useFakeTimers();
+    const complete = vi.fn();
+    const callbacks = { onActivate: vi.fn(), onDragStart: vi.fn(), onDragMove: vi.fn(), onDragEnd: vi.fn(), onReady: vi.fn() };
+    const { container } = render(<PetStage form="child-remiel" activity="IDLE" presenceState="hovering" dragDirection="right" reducedMotion={false} onAnimationComplete={complete} {...callbacks} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(complete).not.toHaveBeenCalled();
+    const image = container.querySelector('[data-atlas-preload]')!;
+    Object.defineProperties(image, { naturalWidth: { value: 1536 }, naturalHeight: { value: 2288 } });
+    fireEvent.load(image);
+    await act(async () => { await vi.advanceTimersByTimeAsync(839); });
+    expect(complete).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(complete).toHaveBeenCalledExactlyOnceWith(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires six pixels of reversal before changing drag animation direction", () => {
+    const { stage, onDragMove } = renderDragStage();
+    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 1, screenX: 120, screenY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 1, screenX: 117, screenY: 100 });
+    expect(onDragMove).toHaveBeenLastCalledWith(-3, 0, "right");
+    fireEvent.pointerMove(stage, { pointerId: 1, screenX: 114, screenY: 100 });
+    expect(onDragMove).toHaveBeenLastCalledWith(-3, 0, "left");
+  });
+  it("pets once after a steady hold, suppresses its click and keeps keyboard activation", async () => {
+    vi.useFakeTimers();
+    const { stage, onPetting, onActivate, onDragStart } = renderDragStage();
+    fireEvent.pointerDown(stage, { pointerId: 8, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 8, screenX: 103, screenY: 104 });
+    await act(() => vi.advanceTimersByTimeAsync(449));
+    expect(onPetting).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(onPetting).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(900));
+    fireEvent.pointerUp(stage, { pointerId: 8 });
+    fireEvent.click(stage);
+    expect(onPetting).toHaveBeenCalledTimes(1);
+    expect(onActivate).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
+    fireEvent.keyDown(stage, { key: "Enter" });
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(stage, { pointerId: 9, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerUp(stage, { pointerId: 9 });
+    fireEvent.click(stage);
+    expect(onActivate).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets only the first pointer pet, then drag without starting a second hold", async () => {
+    vi.useFakeTimers();
+    const { stage, onPetting, onActivate, onDragMove, onDragEnd } = renderDragStage();
+    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerDown(stage, { pointerId: 2, button: 0, screenX: 200, screenY: 200 });
+    fireEvent.pointerCancel(stage, { pointerId: 2 });
+    await act(() => vi.advanceTimersByTimeAsync(450));
+    expect(onPetting).toHaveBeenCalledTimes(1);
+    fireEvent.pointerMove(stage, { pointerId: 1, screenX: 94, screenY: 100 });
+    expect(onDragMove).toHaveBeenCalledExactlyOnceWith(-6, 0, "left");
+    fireEvent.pointerUp(window, { pointerId: 1 });
+    fireEvent.click(stage);
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it.each(["up", "cancel", "lost", "blur", "escape", "hide", "drag", "unmount"])(
+    "cancels a pending hold on %s", async (reason) => {
+      vi.useFakeTimers();
+      const { stage, onPetting, unmount } = renderDragStage();
+      fireEvent.pointerDown(stage, { pointerId: 2, button: 0, screenX: 10, screenY: 10 });
+      await act(() => vi.advanceTimersByTimeAsync(400));
+      if (reason === "up") fireEvent.pointerUp(window, { pointerId: 2 });
+      if (reason === "cancel") fireEvent.pointerCancel(stage, { pointerId: 2 });
+      if (reason === "lost") fireEvent.lostPointerCapture(stage, { pointerId: 2 });
+      if (reason === "blur") fireEvent(window, new Event("blur"));
+      if (reason === "escape") fireEvent.keyDown(window, { key: "Escape" });
+      if (reason === "hide") {
+        const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+        fireEvent(document, new Event("visibilitychange"));
+        hidden.mockRestore();
+      }
+      if (reason === "drag") fireEvent.pointerMove(stage, { pointerId: 2, screenX: 16, screenY: 10 });
+      if (reason === "unmount") unmount();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(onPetting).not.toHaveBeenCalled();
+    },
+  );
+
+  function renderDragStage() {
+    const callbacks = { onActivate: vi.fn(), onPetting: vi.fn(), onDragStart: vi.fn(), onDragMove: vi.fn(), onDragEnd: vi.fn(), onReady: vi.fn() };
+    const { unmount } = render(<PetStage form="child-remiel" activity="IDLE" dragDirection="right" reducedMotion={false} {...callbacks} />);
+    const stage = screen.getByRole("button", { name: /蕾缪乐桌宠/ });
+    return { stage, unmount, ...callbacks };
+  }
+
+  it.each(["lostpointercapture", "blur", "hidden", "escape", "released-buttons"])("ends interrupted dragging exactly once: %s", (interruption) => {
+    const { stage, onDragEnd, onDragMove, onActivate } = renderDragStage();
+    fireEvent.pointerDown(stage, { pointerId: 8, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 8, screenX: 120, screenY: 100 });
+    if (interruption === "lostpointercapture") fireEvent.lostPointerCapture(stage, { pointerId: 8 });
+    if (interruption === "blur") fireEvent(window, new Event("blur"));
+    if (interruption === "escape") fireEvent.keyDown(window, { key: "Escape" });
+    if (interruption === "released-buttons") fireEvent.pointerMove(stage, { pointerId: 8, pointerType: "mouse", buttons: 0, screenX: 130, screenY: 100 });
+    if (interruption === "hidden") {
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+      try {
+        fireEvent(document, new Event("visibilitychange"));
+      } finally {
+        hidden.mockRestore();
+      }
+    }
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(stage, { pointerId: 8 });
+    fireEvent.pointerMove(stage, { pointerId: 8, screenX: 150, screenY: 100 });
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+    expect(onDragMove).toHaveBeenCalledTimes(1);
+    fireEvent.click(stage);
+    expect(onActivate).not.toHaveBeenCalled();
+    // An explicit new click/drag must work after recovery.
+    fireEvent.pointerDown(stage, { pointerId: 9, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 9, screenX: 80, screenY: 100 });
+    expect(onDragMove).toHaveBeenLastCalledWith(-20, 0, "left");
+    fireEvent.pointerUp(stage, { pointerId: 9 });
+    expect(onDragEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it("falls back to window events when pointer capture is unavailable", () => {
+    const { stage, onDragMove, onDragEnd } = renderDragStage();
+    stage.setPointerCapture = vi.fn(() => { throw new DOMException("capture unavailable", "NotFoundError"); });
+    fireEvent.pointerDown(stage, { pointerId: 8, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerMove(window, { pointerId: 8, screenX: 120, screenY: 100 });
+    expect(onDragMove).toHaveBeenLastCalledWith(20, 0, "right");
+    fireEvent.pointerUp(window, { pointerId: 8 });
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a second pointer and releases even if native capture release fails", () => {
+    const { stage, onDragMove, onDragEnd } = renderDragStage();
+    stage.hasPointerCapture = vi.fn(() => true);
+    stage.releasePointerCapture = vi.fn(() => { throw new DOMException("already lost", "NotFoundError"); });
+    fireEvent.pointerDown(stage, { pointerId: 8, button: 0, screenX: 100, screenY: 100 });
+    fireEvent.pointerDown(stage, { pointerId: 9, button: 0, screenX: 300, screenY: 300 });
+    fireEvent.pointerMove(stage, { pointerId: 8, screenX: 120, screenY: 100 });
+    expect(onDragMove).toHaveBeenLastCalledWith(20, 0, "right");
+    fireEvent.pointerUp(stage, { pointerId: 8 });
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps an inline pet visible when both Pixi and the public atlas fail", async () => {
     const onReady = vi.fn();
     render(

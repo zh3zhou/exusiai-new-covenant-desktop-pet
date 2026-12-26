@@ -3,6 +3,7 @@ use std::sync::{
     Mutex,
 };
 
+use std::time::Instant;
 use tauri::{AppHandle, Manager, PhysicalPosition, State, WebviewWindow};
 
 use crate::app_server::CodexBridge;
@@ -15,12 +16,14 @@ use crate::settings::{
 };
 use crate::system_events::workstation_is_locked;
 use crate::types::{DialogueRequest, ForegroundContextPreview, ModelResponse, RuntimeStatus};
+use crate::window_motion::{self, WindowMotion};
 
 pub struct AppState {
     pub providers: ProviderManager,
     pub consents: Mutex<ConsentStore>,
     pub window_settings: Mutex<WindowSettings>,
     pub initial_window_applied: AtomicBool,
+    pub window_motion: Mutex<WindowMotion>,
 }
 
 impl AppState {
@@ -32,6 +35,7 @@ impl AppState {
             consents: Mutex::new(ConsentStore::default()),
             window_settings: Mutex::new(window_settings),
             initial_window_applied: AtomicBool::new(false),
+            window_motion: Mutex::new(WindowMotion::default()),
         }
     }
 }
@@ -136,6 +140,10 @@ pub fn set_always_on_top(
         settings.set_always_on_top(enabled);
         settings.clone()
     };
+    crate::tray::publish_window_change(
+        window.app_handle(),
+        crate::events::TrayAction::AlwaysOnTopChanged { enabled },
+    );
     snapshot.persist(window.app_handle())
 }
 
@@ -145,6 +153,7 @@ pub fn set_click_through(
     window: WebviewWindow,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    window_motion::cancel_for_window(&window);
     window
         .set_ignore_cursor_events(enabled)
         .map_err(|error| error.to_string())?;
@@ -153,6 +162,10 @@ pub fn set_click_through(
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .set_click_through(enabled);
+    crate::tray::publish_window_change(
+        window.app_handle(),
+        crate::events::TrayAction::ClickThroughChanged { enabled },
+    );
     Ok(())
 }
 
@@ -173,7 +186,19 @@ fn physical_drag_delta(delta: f64, scale_factor: f64) -> Result<i32, String> {
 }
 
 #[tauri::command]
-pub fn move_window_by(delta_x: f64, delta_y: f64, window: WebviewWindow) -> Result<(), String> {
+pub async fn move_window_by(
+    delta_x: f64,
+    delta_y: f64,
+    window: WebviewWindow,
+) -> Result<(), String> {
+    window_motion::cancel_for_window(&window);
+    window_motion::on_gui(window, move |window| {
+        move_window_now(delta_x, delta_y, &window)
+    })
+    .await
+}
+
+fn move_window_now(delta_x: f64, delta_y: f64, window: &WebviewWindow) -> Result<(), String> {
     let scale_factor = window.scale_factor().map_err(|error| error.to_string())?;
     let delta_x = physical_drag_delta(delta_x, scale_factor)?;
     let delta_y = physical_drag_delta(delta_y, scale_factor)?;
@@ -186,7 +211,117 @@ pub fn move_window_by(delta_x: f64, delta_y: f64, window: WebviewWindow) -> Resu
             position.x.saturating_add(delta_x),
             position.y.saturating_add(delta_y),
         ))
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    record_manual_position(window);
+    Ok(())
+}
+
+pub(crate) fn record_manual_position(window: &WebviewWindow) {
+    if let (Some(state), Some(captured)) = (
+        window.app_handle().try_state::<AppState>(),
+        capture_window_position(window),
+    ) {
+        state
+            .window_settings
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .record_window_position(captured.top_left, captured.size, captured.scale_factor);
+    }
+}
+
+fn can_wander(window: &WebviewWindow, state: &AppState) -> Result<(), String> {
+    let permitted = {
+        let settings = state
+            .window_settings
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        !settings.dialogue_open && !settings.click_through
+    };
+    if !permitted || !window.is_visible().map_err(|e| e.to_string())? || workstation_is_locked() {
+        return Err("pet window is not available for wandering".into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn begin_wander(direction: i8, speed: f64, window: WebviewWindow) -> Result<u64, String> {
+    window_motion::on_gui(window, move |window| {
+        let state = window.state::<AppState>();
+        can_wander(&window, &state)?;
+        let geometry = window_motion::geometry(&window)?;
+        let anchor = state
+            .window_settings
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .position
+            .ok_or_else(|| "manual pet anchor is not initialized".to_string())?;
+        let result = state
+            .window_motion
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .begin(direction, speed, geometry, anchor, Instant::now());
+        result
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn step_wander(session: u64, window: WebviewWindow) -> Result<bool, String> {
+    window_motion::on_gui(window, move |window| {
+        let state = window.state::<AppState>();
+        if can_wander(&window, &state).is_err() {
+            state
+                .window_motion
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .cancel(Some(session));
+            return Ok(false);
+        }
+        let geometry = match window_motion::geometry(&window) {
+            Ok(geometry) => geometry,
+            Err(_) => {
+                state
+                    .window_motion
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .cancel(Some(session));
+                return Ok(false);
+            }
+        };
+        let plan = state
+            .window_motion
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .step(session, geometry, Instant::now());
+        let Some((target, active)) = plan else {
+            return Ok(false);
+        };
+        // No state lock may be held while set_position dispatches native events.
+        if target != geometry.position {
+            if let Err(error) = window.set_position(target) {
+                state
+                    .window_motion
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .cancel(Some(session));
+                return Err(error.to_string());
+            }
+        }
+        Ok(active)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn cancel_wander(session: Option<u64>, window: WebviewWindow) -> Result<(), String> {
+    window
+        .state::<AppState>()
+        .window_motion
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .cancel(session);
+    // Acknowledge only after any already executing GUI mutation has finished.
+    window_motion::on_gui(window, |_| Ok(())).await
 }
 
 #[tauri::command]
@@ -203,18 +338,21 @@ pub(crate) fn set_dialogue_window_state(
     state: &AppState,
     open: bool,
 ) -> Result<(), String> {
-    let already_open = state
-        .window_settings
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-        .dialogue_open;
-    if already_open == open {
-        return Ok(());
-    }
+    window_motion::cancel_for_window(window);
+    let compact_origin = {
+        let settings = state
+            .window_settings
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if settings.dialogue_open == open {
+            return Ok(());
+        }
+        settings.compact_origin
+    };
 
-    // Never hold window_settings across a native window API. set_position can
-    // synchronously produce WindowEvent::Moved, whose observer also records state.
-    let layout = resize_dialogue_window(window, open)?;
+    // Never hold state guards across a native window API: native events can
+    // synchronously re-enter application handlers (including motion cancellation).
+    let layout = resize_dialogue_window(window, open, compact_origin)?;
     state
         .window_settings
         .lock()
@@ -236,25 +374,19 @@ pub fn show_when_ready(window: WebviewWindow, state: State<'_, AppState>) -> Res
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         apply_initial_window(&window, &settings)?;
+        record_manual_position(&window);
     }
     Ok(())
 }
 
 #[tauri::command]
 pub fn hide_window(window: WebviewWindow, state: State<'_, AppState>) -> Result<(), String> {
-    let captured = capture_window_position(&window);
+    window_motion::cancel_for_window(&window);
     let snapshot = {
-        let mut settings = state
+        let settings = state
             .window_settings
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(captured) = captured {
-            settings.record_window_position(
-                captured.top_left,
-                captured.size,
-                captured.scale_factor,
-            );
-        }
         settings.clone()
     };
     snapshot.persist(window.app_handle())?;
@@ -315,6 +447,17 @@ pub fn release_context(consent_id: String, state: State<'_, AppState>) -> Result
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .release(&consent_id);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn quit_companion(window: WebviewWindow) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("Only the companion window can exit".into());
+    }
+    let app = window.app_handle();
+    crate::tray::persist_window_state(app, &window);
+    app.exit(0);
     Ok(())
 }
 

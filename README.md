@@ -12,6 +12,9 @@
 
 ## 两种版本
 
+> **三形态互动升级 · 源码预览**：本分支的独立版支持长按摸头、分苹果派、按形态保留草稿，以及可选的附近散步。下方 RC6 下载仍是上一次发行版。源码默认使用已审核的公开图集；评审中的绘图不会随分支分发。
+> 体验这个版本时，请让 Agent 拉取 `upgrade/xiaole-three-forms` 分支，在独立目录运行 `pnpm install --frozen-lockfile`、`pnpm verify`、`pnpm dev`。不用登录也可以玩。
+
 | 版本 | 适合谁 | 能做什么 | 不包含什么 |
 |---|---|---|---|
 | CodexPet 版 | 已使用 Codex Pets 的用户 | 在 Codex 中显示 Running、Needs input、Ready、Blocked 与注视方向动画 | 对话框、Provider 配置、专注计时器 |
@@ -111,6 +114,13 @@ Provider 或模型失败时只回退到 Mock，不会静默切换到另一个付
 
 ## 日常使用
 
+先试试：长按约半秒摸头，轻点打开对话，移动 6 像素开始拖拽。连续悬停只问候一次。收起气泡不会退出；启用鼠标穿透后可从托盘关掉它。
+
+- 在离线模式下，问幼年小乐「一起想点子」，再选「缝在披风上」。想听不一样的结局，可以换成「带风去屋顶」。
+- 在三分钟内，分别给每种形态按一次「分苹果派」。试试让不同的小乐拿最后一块。重启会重置，不储存互动记录。
+- 想让她自己走两步，在陪伴偏好里选「活泼」并勾选「允许在附近散步」。她只在放置点附近活动；苹果乐不散步。开启减少动态效果时暂停。
+- 以上是独立版的交互。CodexPet 的拖拽、悬停次数及播放节奏由 Codex 控制。
+
 - 三种形态：新约能天使（工作/深度对话）、幼年能天使（探索/学习）、阿噗噜派（低打扰休息）。
 - 形态由用户手动切换和锁定；模型无权修改。
 - 支持拖拽、置顶、鼠标穿透、托盘菜单和对话气泡。
@@ -123,10 +133,9 @@ Provider 或模型失败时只回退到 Mock，不会静默切换到另一个付
 
 - 默认不上传聊天记录、截图、UI 文本或桌面信息，也不加入遥测。
 - 用户主动向远程 Provider 发送消息时，消息和确认预览过的上下文会发送给对应服务。
-- 不保存聊天记录、昵称、好感度或养成数据。
+- 各形态只在内存中分别保留草稿和最近一次答复，退出后清空。普通 Codex 线程可恢复，本应用只持久化线程与模型标识，不复制聊天记录。
 - 不采集键盘、剪贴板历史、密码字段、麦克风或后台音频。
-- UI Automation 文本和截图始终按不可信外部数据处理；深层上下文需要预览与明确同意。
-- 截图临时文件在任务完成、取消或超时后删除。
+- 当前版本仅提供用户主动请求的进程名和窗口标题预览，不采集 UI 文本或截图。无法确认进程时不读标题。一次性授权到期会清除预览并阻止误发；附带窗口信息的 Codex 消息使用不复用的临时线程。服务端的数据处理由所选服务决定。
 
 详见[隐私说明](docs/privacy.md)和[安全政策](SECURITY.md)。
 
@@ -197,6 +206,9 @@ pnpm bench:idle
 This project is not affiliated with, endorsed by, or sponsored by Hypergryph, Yostar, Arknights, or OpenAI. Character names, character concepts, and related marks belong to their respective owners.
 
 ## Two editions
+
+> **Source preview**: the standalone app on this branch adds press-and-hold gestures, pie sharing, per-form drafts and optional short walks. The RC6 downloads are unchanged. The source uses the reviewed public atlases; private art previews are not included.
+> Ask your Agent to check out `upgrade/xiaole-three-forms` in a separate directory and run `pnpm install --frozen-lockfile`, `pnpm verify`, then `pnpm dev`. No sign-in is needed.
 
 | Edition | Purpose | Includes | Does not include |
 |---|---|---|---|
@@ -283,11 +295,13 @@ Remote failure falls back only to Mock and never silently selects another paid s
 
 ## Companion features
 
+Hold for half a second to pet her, tap to chat, or move six pixels to drag. Hover greets you once per visit. Fold the bubble to keep the pet around; use the tray to turn off click-through. Explore Young Exusiai’s pocket-of-wind story with “一起想点子” in Mock mode. Give all three forms a slice using “分苹果派” within three minutes and let a different form take the last piece. The game resets when you quit. Walks require lively mode and an explicit opt-in and never apply to Apple or reduced motion. Codex controls its own hover, drag and playback behavior.
+
 The three forms are Exusiai the New Covenant (work/deep dialogue), Young Exusiai (exploration/learning), and Apulupie (quiet rest). Forms are manually selected and lockable. The frameless window supports drag, topmost, cursor passthrough, tray controls, dialogue, quiet/balanced/lively presence, a fully local user-started 25/5 focus timer, and an app-owned task attention center. Notifications default off. The app requests no microphone permission; Windows IME, including IME-provided dictation, remains usable in the text field.
 
 ## Privacy
 
-No telemetry, chat-log upload, screenshot, UI text, or desktop context is sent by default. User-submitted remote messages and explicitly previewed context go to the selected provider. The app does not retain chat logs, nicknames, affection data, keystrokes, clipboard history, passwords, microphone audio, or background audio. UIA text and screenshots are untrusted data and require explicit preview/consent.
+No telemetry or automatic chat or desktop uploads. Only explicitly sent text and approved context go to the selected provider. Each form keeps a draft and its latest reply in memory. The app stores regular Codex thread/model IDs for resume, not dialogue logs. On request, preview the foreground process and title; unidentified or excluded processes are blocked. Expired previews are cleared. Codex messages carrying window metadata use a separate ephemeral thread. Provider retention policies still apply. UIA text, screenshots, system keystrokes, clipboard history and audio are not collected.
 
 ## Copyright and assets
 

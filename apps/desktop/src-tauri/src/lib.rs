@@ -9,27 +9,15 @@ mod settings;
 mod system_events;
 mod tray;
 mod types;
+mod window_motion;
 
-use tauri::{webview::PageLoadEvent, Emitter, Manager, WindowEvent};
+use tauri::{webview::PageLoadEvent, Manager, WindowEvent};
 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_ignore_cursor_events(false);
-                if let Some(state) = app.try_state::<commands::AppState>() {
-                    state
-                        .window_settings
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner())
-                        .set_click_through(false);
-                }
-                let _ = app.emit(
-                    events::TRAY_EVENT_NAME,
-                    events::TrayAction::ClickThroughChanged { enabled: false },
-                );
-                let _ = window.show();
-                let _ = window.set_focus();
+                tray::restore_window(app, &window, false);
             }
         }))
         .on_page_load(|webview, payload| {
@@ -49,7 +37,13 @@ pub fn run() {
             // legacy profile must never prevent the public app from starting.
             // The helper only copies allow-listed JSON files and never removes
             // data owned by the old application identity.
-            let _migration = settings::migrate_legacy_app_data(app.handle());
+            let preview = cfg!(feature = "portrait-preview");
+            if preview != (app.config().identifier == "io.github.zh3zhou.apulupie.preview") {
+                return Err("Preview builds require an isolated application identifier".into());
+            }
+            if !preview {
+                let _migration = settings::migrate_legacy_app_data(app.handle());
+            }
             app.manage(commands::AppState::new(app.handle().clone()));
             let window = app
                 .get_webview_window("main")
@@ -60,16 +54,10 @@ pub fn run() {
             let observed_window = window.clone();
             let app_handle = app.handle().clone();
             window.on_window_event(move |event| match event {
-                WindowEvent::Moved(position) => {
-                    if let Some(state) = app_handle.try_state::<commands::AppState>() {
-                        if let (Ok(size), Ok(scale_factor)) =
-                            (observed_window.outer_size(), observed_window.scale_factor())
-                        {
-                            if let Ok(mut settings) = state.window_settings.try_lock() {
-                                settings.record_window_position(*position, size, scale_factor);
-                            }
-                        }
-                    }
+                WindowEvent::Resized(_)
+                | WindowEvent::ScaleFactorChanged { .. }
+                | WindowEvent::Focused(false) => {
+                    window_motion::cancel_for_window(&observed_window);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
@@ -94,9 +82,13 @@ pub fn run() {
             commands::set_always_on_top,
             commands::set_click_through,
             commands::move_window_by,
+            commands::begin_wander,
+            commands::step_wander,
+            commands::cancel_wander,
             commands::set_dialogue_open,
             commands::show_when_ready,
             commands::hide_window,
+            commands::quit_companion,
             commands::send_dialogue,
             commands::get_foreground_context,
             commands::release_context,

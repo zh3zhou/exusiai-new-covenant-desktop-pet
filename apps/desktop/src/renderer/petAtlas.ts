@@ -1,11 +1,16 @@
 import {
   getAnimationClipSpec,
+  getPerformanceSpec,
+  type AnimationClipSpec,
   getClipFrameRects,
   resolveAnimationFrame,
+  createAnimationCommand,
+  type AnimationCommand,
   type AnimationClip,
   type FrameRect,
 } from "@apulupie/animation-runtime";
 import type { ActivityId, FormId } from "./types";
+import { hasGazeArt } from "./artEdition";
 import type { FocusPhase, PresenceState } from "@apulupie/contracts";
 
 interface DestroyableTexture {
@@ -31,23 +36,7 @@ export function activityToClip(
   activity: ActivityId,
   dragDirection: "left" | "right" = "right",
 ): AnimationClip {
-  switch (activity) {
-    case "THINKING":
-    case "WORKING":
-      return "running";
-    case "REVIEWING":
-      return "review";
-    case "WAITING_INPUT":
-      return "waiting";
-    case "READY_UNREAD":
-      return "waving";
-    case "BLOCKED":
-      return "failed";
-    case "DRAGGING":
-      return dragDirection === "left" ? "running-left" : "running-right";
-    default:
-      return "idle";
-  }
+  return createAnimationCommand({ sequence: 0, form: "new-covenant-angel", activity, dragDirection }).clip;
 }
 
 export function frameForActivity(
@@ -68,28 +57,24 @@ export function presentationToClip(
   focus: FocusPhase,
   dragDirection: "left" | "right" = "right",
 ): AnimationClip {
-  if (activity === "READY_UNREAD" && presence === "celebrating") return "jumping";
-  if (activity !== "IDLE" && activity !== "LISTENING") {
-    return activityToClip(activity, dragDirection);
-  }
-  if (presence === "hovering") return "jumping";
-  if (presence === "celebrating") return "jumping";
-  if (presence === "reacting") return "waving";
-  if (focus === "focusing") return "running";
-  if (focus === "break") return "waiting";
-  return activityToClip(activity, dragDirection);
+  return createAnimationCommand({ sequence: 0, form: "new-covenant-angel", activity, presence, focus, dragDirection }).clip;
 }
 
 export function presentationShouldLoop(
   activity: ActivityId,
   presence: PresenceState,
 ): boolean {
-  const companionOwnsPresentation = activity === "IDLE" || activity === "LISTENING";
-  const finiteReaction = presence === "hovering"
-    || presence === "reacting"
-    || presence === "celebrating";
-  const completionCelebration = activity === "READY_UNREAD" && presence === "celebrating";
-  return !((companionOwnsPresentation && finiteReaction) || completionCelebration);
+  return createAnimationCommand({ sequence: 0, form: "new-covenant-angel", activity, presence }).loop;
+}
+
+export function frameForSpec(spec: AnimationClipSpec, timelineIndex: number): FrameRect {
+  const atlasIndex = spec.frameOrder?.[timelineIndex] ?? timelineIndex;
+  return getClipFrameRects(spec.clip)[atlasIndex];
+}
+
+export function frameForCommand(command: AnimationCommand, elapsedMs: number, reducedMotion: boolean): FrameRect {
+  const spec = getPerformanceSpec(command, { portrait: hasGazeArt });
+  return frameForSpec(spec, resolveAnimationFrame(spec, elapsedMs, reducedMotion).frameIndex);
 }
 
 export function frameForPresentation(

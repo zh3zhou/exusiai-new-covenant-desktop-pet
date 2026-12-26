@@ -11,6 +11,9 @@ export interface PersistedPreferences {
   focusWorkMinutes: number;
   focusBreakMinutes: number;
   notificationsEnabled: boolean;
+  focusBadge?: boolean;
+  reducedMotion?: boolean;
+  wanderEnabled?: boolean;
 }
 
 export function loadPreferences(storage: Pick<Storage, "getItem"> = window.localStorage): Partial<PersistedPreferences> {
@@ -33,6 +36,9 @@ export function loadPreferences(storage: Pick<Storage, "getItem"> = window.local
       ...(typeof value.notificationsEnabled === "boolean"
         ? { notificationsEnabled: value.notificationsEnabled }
         : {}),
+      ...(typeof value.focusBadge === "boolean" ? { focusBadge: value.focusBadge } : {}),
+      ...(typeof value.reducedMotion === "boolean" ? { reducedMotion: value.reducedMotion } : {}),
+      ...(typeof value.wanderEnabled === "boolean" ? { wanderEnabled: value.wanderEnabled } : {}),
     };
   } catch {
     return {};
@@ -43,5 +49,9 @@ export function savePreferences(
   state: PersistedPreferences,
   storage: Pick<Storage, "setItem"> = window.localStorage,
 ): void {
-  storage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // A full/locked WebView store must not take down the offline pet.
+  }
 }

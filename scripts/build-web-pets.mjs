@@ -33,10 +33,15 @@ source, target = sys.argv[1], sys.argv[2]
 with Image.open(source) as image:
     if image.size != (1536, 2288):
         raise SystemExit(f"expected 1536x2288, got {image.size[0]}x{image.size[1]}")
-    image.crop((0, 0, 1536, 1872)).save(target, "WEBP", lossless=True, method=6)
+    # Lossless WebP can still replace RGB under fully transparent pixels.
+    # Preserve the original edges even for unpremultiplied texture consumers.
+    top = image.crop((0, 0, 1536, 1872)).convert("RGBA")
+    top.save(target, "WEBP", lossless=True, exact=True, method=6)
 with Image.open(target) as output:
     if output.size != (1536, 1872):
         raise SystemExit(f"invalid output size {output.size}")
+    if output.convert("RGBA").tobytes() != top.tobytes():
+        raise SystemExit("Web output must match every RGBA pixel of the first nine rows")
 `;
 
 function hash(buffer) {

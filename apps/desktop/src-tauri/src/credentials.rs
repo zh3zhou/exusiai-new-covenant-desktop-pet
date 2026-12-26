@@ -1,4 +1,8 @@
-const CURRENT_TARGET_PREFIX: &str = "Apulupie/provider";
+const CURRENT_TARGET_PREFIX: &str = if cfg!(feature = "portrait-preview") {
+    "ApulupiePreview/provider"
+} else {
+    "Apulupie/provider"
+};
 const LEGACY_TARGET_PREFIX: &str = "RemielCodexCompanion/provider";
 
 fn validate_profile_id(profile_id: &str) -> Result<(), String> {
@@ -206,6 +210,9 @@ mod platform {
         if let Some(secret) = read_from_target(&current)? {
             return Ok(Some(secret));
         }
+        if cfg!(feature = "portrait-preview") {
+            return Ok(None);
+        }
 
         // One-version compatibility: only when the new target is absent, read
         // the legacy target and copy its value. The legacy credential remains
@@ -226,6 +233,9 @@ mod platform {
         // An explicit user deletion applies to both aliases so a removed key is
         // not silently resurrected from the compatibility target on next read.
         let current = target(CURRENT_TARGET_PREFIX, profile_id)?;
+        if cfg!(feature = "portrait-preview") {
+            return delete_target(&current);
+        }
         let legacy = target(LEGACY_TARGET_PREFIX, profile_id)?;
         let current_result = delete_target(&current);
         let legacy_result = delete_target(&legacy);
@@ -259,7 +269,11 @@ mod tests {
     fn credential_aliases_are_explicit_and_profile_ids_are_constrained() {
         assert_eq!(
             target_name(CURRENT_TARGET_PREFIX, "openai-api").unwrap(),
-            "Apulupie/provider/openai-api"
+            if cfg!(feature = "portrait-preview") {
+                "ApulupiePreview/provider/openai-api"
+            } else {
+                "Apulupie/provider/openai-api"
+            }
         );
         assert_eq!(
             target_name(LEGACY_TARGET_PREFIX, "openai-api").unwrap(),

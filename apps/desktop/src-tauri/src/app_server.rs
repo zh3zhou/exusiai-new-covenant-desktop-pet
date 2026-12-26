@@ -107,8 +107,8 @@ impl CodexBridge {
             }
         }
 
-        if let (Some(server), Some(model_id)) = (runtime.server.as_mut(), preferred_model) {
-            if let Err(error) = server.select_model_id(model_id) {
+        if let Some(server) = runtime.server.as_mut() {
+            if let Err(error) = server.select_model_id(preferred_model) {
                 runtime.last_detail = sanitize_error(&error);
                 return RuntimeStatus {
                     mode: RuntimeMode::Mock,
@@ -195,9 +195,7 @@ impl CodexBridge {
 
         let (result, recovery_warning) = {
             let server = runtime.server.as_mut().expect("server initialized above");
-            if let Some(model_id) = preferred_model {
-                server.select_model_id(model_id)?;
-            }
+            server.select_model_id(preferred_model)?;
             let result = server.send_dialogue(request, approved_context);
             (result, server.recovery_warning.take())
         };
@@ -352,10 +350,7 @@ impl AppServer {
             CONNECT_TIMEOUT,
         )?;
         server.models = parse_models(&models);
-        let model = select_model(&models)
-            .ok_or_else(|| "Codex reported no visible text model".to_string())?;
-        server.model_id = model.0;
-        server.model_label = Some(model.1);
+        server.select_model_id(None)?;
         Ok(server)
     }
 
@@ -365,10 +360,30 @@ impl AppServer {
         approved_context: Option<ForegroundContextPreview>,
     ) -> Result<ModelResponse, String> {
         self.final_agent_message = None;
-        let thread_id = self.owned_thread(request.form)?;
-        if !self.owned_threads.contains(&thread_id) {
-            return Err("refusing to send a turn to a thread not created by this host".to_string());
-        }
+        let thread_id = if approved_context.is_some() {
+            // A single-use window grant must never be carried into a later turn
+            // by thread resume. Keep the normal form binding completely intact.
+            let params = one_shot_thread_params(&self.model_id, &self.workspace_dir);
+            let response = self.request("thread/start", params, CONNECT_TIMEOUT)?;
+            let id = thread_id_from_response("thread/start", &response)?;
+            if self.owned_threads.contains(&id)
+                || self
+                    .threads_by_form
+                    .values()
+                    .any(|binding| binding.thread_id == id)
+            {
+                return Err("expected a fresh ephemeral thread".to_string());
+            }
+            id
+        } else {
+            let id = self.owned_thread(request.form)?;
+            if !self.owned_threads.contains(&id) {
+                return Err(
+                    "refusing to send a turn to a thread not created by this host".to_string(),
+                );
+            }
+            id
+        };
 
         let params = build_turn_start_params(
             &thread_id,
@@ -393,12 +408,8 @@ impl AppServer {
         validate_response(value)
     }
 
-    fn select_model_id(&mut self, model_id: &str) -> Result<(), String> {
-        let model = self
-            .models
-            .iter()
-            .find(|model| model.id == model_id)
-            .ok_or_else(|| format!("Codex model '{model_id}' is not in the current model/list"))?;
+    fn select_model_id(&mut self, preferred: Option<&str>) -> Result<(), String> {
+        let model = turn_model(&self.models, preferred)?;
         self.model_id = model.id.clone();
         self.model_label = Some(model.label.clone());
         Ok(())
@@ -701,13 +712,21 @@ fn parse_jsonl_line(line: &str) -> Result<Value, String> {
     Ok(value)
 }
 
-fn select_model(result: &Value) -> Option<(String, String)> {
-    let models = parse_models(result);
-    let selected = models
+fn turn_model<'a>(
+    models: &'a [ModelOption],
+    preferred: Option<&str>,
+) -> Result<&'a ModelOption, String> {
+    if let Some(id) = preferred {
+        return models
+            .iter()
+            .find(|model| model.id == id)
+            .ok_or_else(|| format!("Codex model '{id}' is not in the current model/list"));
+    }
+    models
         .iter()
         .find(|entry| entry.is_default)
-        .or_else(|| models.first())?;
-    Some((selected.id.clone(), selected.label.clone()))
+        .or_else(|| models.first())
+        .ok_or_else(|| "Codex reported no visible text model".to_string())
 }
 
 fn parse_models(result: &Value) -> Vec<ModelOption> {
@@ -769,6 +788,12 @@ fn build_thread_start_params(model: &str, workspace_dir: &Path) -> Value {
         "sandbox": "read-only",
         "serviceName": "apulupie_companion"
     })
+}
+
+fn one_shot_thread_params(model: &str, workspace_dir: &Path) -> Value {
+    let mut params = build_thread_start_params(model, workspace_dir);
+    params["ephemeral"] = json!(true);
+    params
 }
 
 fn build_thread_resume_params(thread_id: &str, model: &str, workspace_dir: &Path) -> Value {
@@ -888,9 +913,9 @@ pub(crate) fn dialogue_prompt(
     context: Option<&ForegroundContextPreview>,
 ) -> String {
     let persona = match request.form {
-        PetForm::NewCovenantAngel => "冷静、成熟、专注；先给结论或下一步，长说明放 detailText。",
-        PetForm::ChildRemiel => "好奇、轻快、诚实；把模糊想法变成可试验的小问题。",
-        PetForm::AppleRemiel => "安静、温和、低打扰；优先用一句话，followUps 通常为空。",
+        PetForm::NewCovenantAngel => "开朗利落的红发天使搭档。闲聊时会接梗，遇事沉着可靠；先给一个具体的下一步，长说明放 detailText。",
+        PetForm::ChildRemiel => "好奇、轻快、诚实，喜欢分享小发现。把模糊想法变成一次小实验；至多追问一个问题。",
+        PetForm::AppleRemiel => "圆滚滚的苹果乐，惜字如金，偶尔一本正经地开小玩笑。优先用一句话，followUps 通常为空。",
     };
     let context_block = context.map_or_else(
         || "没有用户授权的桌面上下文。".to_string(),
@@ -906,7 +931,7 @@ pub(crate) fn dialogue_prompt(
         "你在私人、非官方的蕾缪乐 Codex Companion 中回复单一用户。\n\
          你不能选择、请求或输出桌宠形态；不能批准命令、修改文件、操纵窗口、点击或输入其他应用。\n\
          只输出符合所附 outputSchema 的一个 JSON 对象，不要 Markdown 或额外文字。\n\
-         人格表达：{persona}\n\
+         人格表达：{persona} 不反复自我介绍，不虚构记忆或执行结果，问候与道别不强行追问。\n\
          {context_block}\n\
          用户消息：\n{}",
         request.text.trim()
@@ -969,7 +994,7 @@ mod tests {
         build_thread_resume_params, build_thread_start_params, build_turn_start_params,
         configured_codex_path_from, extract_semver, load_thread_store,
         matching_final_agent_message, matching_turn_completion, parse_jsonl_line, resolve_thread,
-        save_thread_store, select_model, thread_id_from_response, ThreadBinding, ThreadResolution,
+        save_thread_store, thread_id_from_response, ThreadBinding, ThreadResolution,
     };
     use crate::types::{DialogueRequest, PetForm};
 
@@ -983,15 +1008,42 @@ mod tests {
     }
 
     #[test]
+    fn each_turn_resolves_its_own_model_without_inheriting_a_previous_form() {
+        let models = super::parse_models(&json!({ "data": [
+            { "model": "child-only" },
+            { "model": "account-default", "isDefault": true }
+        ] }));
+        let resolve = |id| super::turn_model(&models, id).map(|model| model.id.as_str());
+        assert_eq!(resolve(Some("child-only")).unwrap(), "child-only");
+        assert_eq!(resolve(None).unwrap(), "account-default");
+        assert!(resolve(Some("not-in-list")).is_err());
+        assert_eq!(resolve(None).unwrap(), "account-default");
+        assert!(super::turn_model(&[], None).is_err());
+    }
+
+    #[test]
+    fn contexts_always_start_a_fresh_ephemeral_thread_in_the_restricted_workspace() {
+        let workspace = PathBuf::from("isolated");
+        let once = super::one_shot_thread_params("model", &workspace);
+        assert_eq!(once["ephemeral"], true);
+        assert_eq!(once["approvalPolicy"], "never");
+        assert_eq!(once["sandbox"], "read-only");
+        assert!(once.get("threadId").is_none());
+        assert!(build_thread_start_params("model", &workspace)
+            .get("ephemeral")
+            .is_none());
+    }
+
+    #[test]
     fn selects_server_default_model() {
         let models = json!({ "data": [
             { "model": "secondary", "displayName": "Secondary" },
             { "model": "default", "displayName": "Default", "isDefault": true }
         ] });
-        assert_eq!(
-            select_model(&models),
-            Some(("default".to_string(), "Default".to_string()))
-        );
+        let models = super::parse_models(&models);
+        let selected = super::turn_model(&models, None).unwrap();
+        assert_eq!(selected.id, "default");
+        assert_eq!(selected.label, "Default");
     }
 
     #[test]

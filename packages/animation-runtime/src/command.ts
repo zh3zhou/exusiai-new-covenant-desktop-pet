@@ -1,4 +1,4 @@
-import type { ActivityState, PetForm } from "@apulupie/contracts";
+import type { ActivityState, PetForm, PresenceState, FocusPhase, Ritual } from "@apulupie/contracts";
 
 import type { AnimationClip, LookAngle } from "./atlas";
 
@@ -13,6 +13,8 @@ export interface AnimationCommand {
   readonly priority: number;
   readonly interruptPolicy: AnimationInterruptPolicy;
   readonly lookAngle: LookAngle | null;
+  /** Optional local choreography; never populated from a model reply. */
+  readonly performance?: Ritual | "hover" | "focus" | "goodnight";
 }
 
 export interface AnimationStateInput {
@@ -20,6 +22,11 @@ export interface AnimationStateInput {
   readonly form: PetForm;
   readonly activity: ActivityState;
   readonly dragDirection?: "left" | "right";
+  readonly presence?: PresenceState;
+  readonly focus?: FocusPhase;
+  readonly lookAngle?: LookAngle | null;
+  readonly feedbackSettled?: boolean;
+  readonly wanderDirection?: "left" | "right" | null;
 }
 
 interface AnimationDecision {
@@ -51,7 +58,7 @@ export function createAnimationCommand(input: AnimationStateInput): AnimationCom
     throw new RangeError("animation sequence must be a non-negative safe integer");
   }
 
-  const decision: AnimationDecision =
+  let decision: AnimationDecision =
     input.activity === "DRAGGING"
       ? {
           clip: input.dragDirection === "left" ? "running-left" : "running-right",
@@ -61,10 +68,38 @@ export function createAnimationCommand(input: AnimationStateInput): AnimationCom
         }
       : ACTIVITY_ANIMATION[input.activity];
 
+  let performance: AnimationCommand["performance"];
+  const terminal = ["READY_UNREAD", "BLOCKED", "WAITING_INPUT"].includes(input.activity);
+  if (terminal) {
+    decision = input.feedbackSettled
+      ? { ...decision, clip: "idle", loop: true }
+      : { ...decision, loop: false };
+  } else if (input.activity === "IDLE" || input.activity === "LISTENING") {
+    if (input.presence === "dozing") {
+      performance = "goodnight";
+      decision = { ...decision, clip: "idle", loop: false };
+    } else if (input.presence && input.presence !== "settled") {
+      if (input.presence === "hovering") performance = "hover";
+      if (input.presence === "petting" || input.presence === "sharing" || input.presence === "playing") {
+        performance = input.presence;
+      }
+      const greet = input.presence === "reacting" || input.presence === "playing";
+      decision = { ...decision, clip: greet ? "waving" : "jumping", loop: false };
+    } else if (input.focus === "focusing" || input.focus === "break") {
+      performance = "focus";
+      decision = { ...decision, clip: input.focus === "focusing" ? "running" : "waiting" };
+    } else if (input.lookAngle) {
+      decision = { ...decision, clip: `look-${input.lookAngle}`, loop: false };
+    } else if (input.wanderDirection) {
+      decision = { ...decision, clip: input.wanderDirection === "left" ? "running-left" : "running-right" };
+    }
+  }
+
   return {
     version: 1,
     sequence: input.sequence,
     form: input.form,
+    ...(performance ? { performance } : {}),
     ...decision,
     lookAngle: decision.clip.startsWith("look-")
       ? (decision.clip.slice(5) as LookAngle)

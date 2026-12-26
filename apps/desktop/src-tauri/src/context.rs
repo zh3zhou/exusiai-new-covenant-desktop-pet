@@ -154,6 +154,16 @@ fn is_excluded_process(process: &str) -> bool {
     built_in || user_excluded
 }
 
+fn checked_title(process: Option<&str>, read: impl FnOnce() -> String) -> Result<String, String> {
+    let name = process
+        .filter(|name| !name.trim().is_empty())
+        .ok_or_else(|| "Cannot confirm window identity".to_string())?;
+    if is_excluded_process(name) {
+        return Err("Window is excluded from context".to_string());
+    }
+    Ok(read())
+}
+
 fn foreground_metadata() -> Result<(String, String), String> {
     unsafe {
         let own_process_id = GetCurrentProcessId();
@@ -166,13 +176,9 @@ fn foreground_metadata() -> Result<(String, String), String> {
             GetWindowThreadProcessId(window, &mut process_id);
             if process_id != 0 && process_id != own_process_id && IsWindowVisible(window) != 0 {
                 let process = process_name(process_id);
-                if is_excluded_process(&process) {
-                    // Never read a sensitive window title, even transiently.
-                    return Ok(("excluded-application".to_string(), String::new()));
-                }
-                let title = window_title(window);
+                let title = checked_title(process.as_deref(), || window_title(window))?;
                 if !title.trim().is_empty() {
-                    return Ok((process, title));
+                    return Ok((process.ok_or("Cannot confirm window identity")?, title));
                 }
             }
             window = GetWindow(window, GW_HWNDNEXT);
@@ -181,24 +187,23 @@ fn foreground_metadata() -> Result<(String, String), String> {
     }
 }
 
-unsafe fn process_name(process_id: u32) -> String {
+unsafe fn process_name(process_id: u32) -> Option<String> {
     let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process_id);
     if handle.is_null() {
-        return format!("pid-{process_id}");
+        return None;
     }
     let mut path_buffer = vec![0_u16; 32_768];
     let mut path_length = path_buffer.len() as u32;
     let path_ok = QueryFullProcessImageNameW(handle, 0, path_buffer.as_mut_ptr(), &mut path_length);
     CloseHandle(handle);
     if path_ok == 0 {
-        return format!("pid-{process_id}");
+        return None;
     }
-    let full_path = String::from_utf16_lossy(&path_buffer[..path_length as usize]);
+    let full_path = String::from_utf16(&path_buffer[..path_length as usize]).ok()?;
     Path::new(&full_path)
         .file_name()
         .and_then(|name| name.to_str())
-        .unwrap_or("unknown-process")
-        .to_string()
+        .map(str::to_owned)
 }
 
 unsafe fn window_title(window: windows_sys::Win32::Foundation::HWND) -> String {
@@ -231,6 +236,17 @@ mod tests {
             expires_at: (Utc::now() + Duration::minutes(5)).to_rfc3339(),
             simulated: false,
         }
+    }
+
+    #[test]
+    fn unknown_or_excluded_processes_never_read_a_title() {
+        for name in [None, Some(""), Some("  "), Some("KeePassXC.exe")] {
+            assert!(super::checked_title(name, || panic!("read without identity")).is_err());
+        }
+        assert_eq!(
+            super::checked_title(Some("notepad.exe"), || "Notes".into()).unwrap(),
+            "Notes"
+        );
     }
 
     #[test]
